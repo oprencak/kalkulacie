@@ -1,0 +1,58 @@
+---
+name: novy-formular
+description: Konvencie pre WinForms okná v projekte Kalkulácie — predok AppForm, vzhľad z Theme, hľadanie, práca s databázou, hlášky. Použi pri vytváraní nového okna alebo dialógu a pri väčšej úprave existujúceho.
+argument-hint: "[názov a účel okna]"
+---
+
+# Nový formulár
+
+Vzor okna písaného celé v kóde: `Forms/UsageForm.cs` (jednoduchý zoznam) a `Forms/CalculationEditionsForm.cs`
+(zoznam s hľadaním a tlačidlami). Vzor zoznamu s úpravou priamo v tabuľke: `Forms/MaterialsForm.cs`.
+Pred písaním si prečítaj ten, ktorý je novému oknu najbližší.
+
+## Kostra
+
+- Trieda je v `src/Kalkulacie.App/Forms`, namespace `Kalkulacie.App.Forms`, dedí z `AppForm` — ten nastaví
+  ikonu a v `OnLoad` aplikuje `Theme` na všetky ovládacie prvky.
+- Nové okná píš v kóde, bez `.Designer.cs` (tak sú písané všetky novšie okná). Existujúce okná s Designerom
+  ponechaj v Designeri.
+- Dialóg: `StartPosition = FormStartPosition.CenterParent`, otvára sa `using var form = new …; form.ShowDialog(this);`.
+- Okno s meniteľnou veľkosťou má `MinimumSize` a rozloženie cez `Dock` / `TableLayoutPanel`, nie pevné súradnice.
+- Texty sú po slovensky s diakritikou; titulok s podrobnosťou má tvar `Čo — názov` (dlhá pomlčka).
+
+## Vzhľad
+
+- Farby, štýl tlačidiel, tabuliek a zoznamov **nenastavuj** — robí to `Theme`. Ak treba farbu (vlastné
+  kreslenie, zvýraznenie), vezmi ju z `Theme.*`, nikdy nie `Color.FromArgb` priamo vo formulári.
+- Hlavné tlačidlo okna (plná farba) je `AcceptButton`, alebo ho označ `Theme.Primary(button)`. V okne je
+  najviac jedno.
+- Písmo ostáva Segoe UI 9. Väčšie písmo nenastavuj — okná s pevnými súradnicami sú počítané naň.
+- Ovládací prvok, ktorý sa kreslí celý sám, implementuje `ICustomPainted` (pozri `NavButton`), aby ho
+  `Theme` preskočil. Rozmery pri vlastnom kreslení násob `DeviceDpi / 96f`.
+- Tabuľku plň až v `Load` (alebo neskôr) — `Theme` nastavuje výšku riadkov tesne pred ním.
+
+## Dáta
+
+- Kontext: `AppDb.CreateContext()`. Okno, ktoré upravuje, si drží jeden kontext a uvoľní ho v `OnFormClosed`;
+  okno, ktoré len číta, použije `using`.
+- Ceny sa neukladajú — počítaj ich cez `PriceCalculator.RowCost` / `Calculate` s `db.GetPricingSettings()`.
+  Výrobok musí mať načítané zloženie vrátane materiálov a réžií (`Include(...).ThenInclude(...)`).
+- Hľadanie vždy cez `TextSearch.Matches(text, term)` (bez ohľadu na veľkosť písmen a diakritiku), filtruje
+  sa pri každej zmene textu.
+- Triedenie názvov: `StringComparer.CurrentCultureIgnoreCase`.
+- Materiál ani réžiu použitú v zložení nemožno zmazať: pred mazaním spočítaj použitia a ukáž hlášku
+  (vzor `MaterialsForm.btnDelete_Click`); cudzí kľúč je `Restrict`.
+- Mazanie potvrdzuj cez `MessageBox` s `YesNo`; chyby a upozornenia `MessageBoxIcon.Warning`.
+- Čísla v tabuľke zarovnaj vpravo; množstvá `0.####`, ceny `N4`.
+
+## Zapojenie
+
+- Položka hlavného menu je `NavButton` v `MainForm.Designer.cs` (`Text`, `Description`, `Glyph` zo Segoe
+  MDL2 Assets) a obsluha `btn…_Click` v `MainForm.cs`. Pridanie karty posunie ostatné — skontroluj výšku okna.
+- Pridaj riadok do tabuľky „WinForms formuláre“ v `CLAUDE.md`.
+
+## Overenie
+
+Spusti aplikáciu v testovacom profile a okno odfoť (skill `spusti-app`). Na snímke skontroluj: nič nie je
+orezané, hlavné tlačidlo je jediné vyfarbené, tabuľka má slovenské hlavičky a skryté technické stĺpce (`Id`,
+navigačné vlastnosti), okno sa dá zmenšiť na `MinimumSize` bez prekrytia prvkov.
