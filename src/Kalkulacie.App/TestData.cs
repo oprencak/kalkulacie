@@ -79,14 +79,21 @@ internal static class TestData
                 Make("Nový výrobok bez zloženia", CalculationMode.Manual),
             ];
             db.Products.AddRange(products);
+
+            // Cena II má v novej databáze neutrálne hodnoty (koeficient 1, doprava a platba v hotovosti 0 %) — tu nech je ju vidno
+            var settings = db.PricingSettings.Single();
+            settings.PriceIILaborCoefficient = 1.2m;
+            settings.PriceIITransport = 0.05m;
+            settings.PriceIICashPayment = 0.02m;
+
             db.SaveChanges();
             productIds = products.Select(p => p.Id).ToList();
         }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
-        SaveEdition("Interná kalkulácia — všetky výrobky", today, "Testovacie dáta: všetky stĺpce.", "", productIds);
+        SaveEdition("Interná zostava — všetky výrobky", today, "Testovacie dáta: všetky stĺpce.", "", productIds);
         SaveEdition("Cenník pre zákazníka", today.AddDays(-14), "Testovacie dáta: tlačí sa len výrobok a cena.",
-            "type,material,labor,uvn,calculatedAt", productIds.Take(5));
+            "type,material,labor,uvn,labor2,uvn2,transport,cash,price2,calculatedAt", productIds.Take(5));
     }
 
     private static void SaveEdition(string name, DateOnly date, string note, string hiddenColumns, IEnumerable<int> productIds) =>

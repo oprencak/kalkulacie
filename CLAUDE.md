@@ -10,7 +10,8 @@ Kalkulácia nákladovej ceny výrobku zo zloženia (BOM — bill of materials):
 - Evidencia **réžií / práce** (operácie) so sadzbami
 - Evidencia **výrobkov** v dvoch módoch: `Manual` (ručná výroba) a `Automatic` (strojová výroba)
 - Každý výrobok má **zloženie** — zoznam riadkov (materiál alebo réžia)
-- Automatický výpočet ceny podľa vzorcov z pôvodného FoxPro
+- Automatický výpočet ceny podľa vzorcov z pôvodného FoxPro; popri nej **Cena II** (druhý spôsob výpočtu)
+- **Tlačové zostavy** — aktuálny cenník (tlač, náhľad, export) a **uložené zostavy** (cenník uchovaný k dátumu)
 
 ## Technický stack
 
@@ -40,11 +41,18 @@ Product     Id, Name, Mode (Manual/Automatic)
 CompositionRow  Id, ProductId, RowType, Position, MaterialId?, DimensionA?, DimensionB?,
                 OperationId?, Quantity
 PricingSettings Id (=1), AreaMaterialManual, AreaMaterialAutomatic, PieceMaterial,
-                MarginManual, MarginAutomatic, RoundingDecimals?
+                MarginManual, MarginAutomatic, RoundingDecimals?,
+                PriceIILaborCoefficient, PriceIITransport, PriceIICashPayment
+CalculationEdition         Id, Name, Date, Note, Revision, HiddenColumns
+CalculationEditionProduct  CalculationEditionId, ProductId, ProductName, Calculation
 ```
 
 - `Position` — poradie riadku v zložení výrobku (1..n); mení sa tlačidlami Hore/Dole v detaile výrobku.
 - `Quantity` pri réžii znamená **počet kusov**, ktorým sa delí sadzba (vo FoxPro `POCET_KS`, „Počet kusov“).
+- `CalculationEdition` je **uložená zostava** (v rozhraní „Uložené zostavy“): cenník zmrazený k dátumu.
+  `Calculation` je JSON so `SavedCalculation` (súhrn, riadky a koeficienty v čase výpočtu) — nové polia v ňom
+  musia byť nepovinné (`null` = staršia zostava ich nemá, napr. `PriceSummary.PriceII`).
+  `HiddenColumns` = kľúče stĺpcov vypnutých v tlači a exporte (`PriceListForm`, kľúče nemeniť).
 
 Migrácie: `src/Kalkulacie.Core/Migrations/`
 
@@ -67,18 +75,29 @@ Súhrn:
   UVN = R(sum(material_costs) + sum(operation_costs))
   Manual:     BasePrice = R(UVN × MarginManual)                         [1.15]
   Automatic:  BasePrice = R(UVN × MarginAutomatic)                      [1.08]
+
+Cena II (nie je z FoxPro; rovnaká pre oba typy výroby, prirážka k UVN sa do nej nepočíta):
+  LaborII = R(sum(operation_costs) × PriceIILaborCoefficient)           [1]
+  UvnII   = R(sum(material_costs) + LaborII)
+  Transport   = R(UvnII × PriceIITransport)                             [0]
+  CashPayment = R(UvnII × PriceIICashPayment)                           [0]
+  PriceII = R(UvnII + Transport + CashPayment)
 ```
 
 Koeficienty a zaokrúhľovanie nie sú v kóde natvrdo — sú v tabuľke `PricingSettings` (jediný riadok, Id = 1,
 v každej databáze zvlášť). V hranatých zátvorkách sú predvolené hodnoty z FoxPro; zaokrúhľuje sa predvolene
 na 3 miesta, rovnako ako `ROUND(...,3)` v origináli. Načítanie: `db.GetPricingSettings()`.
+Doprava a platba v hotovosti sú percentá z UVN II, každé počítané samostatne (nie jedno z druhého); môžu byť
+záporné. V DB sú ako podiel (0.05 = 5 %), nie ako násobok 1.05 ako ostatné prirážky — 0 = nepripočíta sa nič.
+Predvolené hodnoty Ceny II sú neutrálne — bez nastavenia sa rovná súčtu materiálu a práce.
 
 Implementácia: `src/Kalkulacie.Core/Calculations/PriceCalculator.cs`
-(`RowCost` = náklad jedného riadku, `Calculate` = súhrn výrobku; obe berú `PricingSettings`)
+(`RowCost` = náklad jedného riadku, `Calculate` = súhrn výrobku vrátane `PriceII`, `CalculatePriceII` = samotná
+Cena II; všetky berú `PricingSettings`)
 
 Ceny sa neukladajú, vždy sa počítajú — zmena koeficientu sa hneď prejaví vo všetkých výrobkoch.
-Výrobok má jedinú cenu (`BasePrice`). Pôvodné FoxPro ceny „+8 %“ a „+16 %“ boli zámerne zrušené —
-inú prirážku si používateľ nastaví v koeficientoch.
+Výrobok má dve ceny: `BasePrice` (vzorec z FoxPro, v rozhraní „Cena“) a `PriceII` („Cena II“).
+Pôvodné FoxPro ceny „+8 %“ a „+16 %“ boli zámerne zrušené — inú prirážku si používateľ nastaví v koeficientoch.
 
 ## WinForms formuláre
 
@@ -92,11 +111,14 @@ inú prirážku si používateľ nastaví v koeficientoch.
 | Kde sa materiál / réžia používa | `Forms/UsageForm` |
 | Zoznam výrobkov (filter typu, hľadanie) | `Forms/ProductsForm` |
 | Kopírovanie výrobku | `Forms/CloneProductForm` |
-| Detail výrobku + zloženie + ceny | `Forms/ProductDetailForm` |
+| Detail výrobku + zloženie + dve karty s rozpisom ceny (Cena, Cena II — `Forms/PriceBreakdownPanel`) | `Forms/ProductDetailForm` |
 | Riadok zloženia — materiál (hľadanie + zoznam) | `Forms/MaterialRowForm` |
 | Riadok zloženia — réžia (hľadanie + zoznam) | `Forms/OperationRowForm` |
-| Cenník: filter, tlač, HTML náhľad, export CSV | `Forms/PriceListForm` |
-| Koeficienty cenových vzorcov (v percentách, s nápovedou: texty pod nadpismi, ikona ⓘ / F1 / „?“ v titulku) | `Forms/PricingSettingsForm` |
+| Tlačové zostavy — aktuálny cenník alebo uložená zostava, vždy jeden typ výroby (prepínač Ručné / Automat, bez „Všetky“): hľadanie, tlač (veľa stĺpcov = predvolene na šírku), HTML náhľad stránkovaný rovnako ako tlač (`MeasurePage`), export CSV, výber stĺpcov vrátane rozpisu Ceny II | `Forms/PriceListForm` |
+| Zoznam uložených zostáv (hľadanie, kópia, mazanie) | `Forms/CalculationEditionsForm` |
+| Uložená zostava: výrobky, prepočet s porovnaním cien, rozpis a koeficienty výrobku (`Forms/CoefficientsPanel`) | `Forms/CalculationEditionForm` |
+| Výber výrobkov do uloženej zostavy | `Forms/EditionProductPickerForm` |
+| Koeficienty cenových vzorcov (všetko v percentách: prirážky, koeficient práce Ceny II, jej doprava a platba v hotovosti; nápoveda: texty pod nadpismi, ikona ⓘ / F1 / „?“ v titulku) | `Forms/PricingSettingsForm` |
 | Ponuka novej verzie (poznámky, sťahovanie) | `Forms/UpdateForm` |
 
 Verzia a ikona:
@@ -112,7 +134,16 @@ Vzhľad:
 - Položky hlavného menu sú `Forms/NavButton` (karta s ikonou zo Segoe MDL2 Assets, názvom a popisom).
 
 Konvencie UI:
-- Detail výrobku ukladá všetko hneď (riadky, typ, poradie); názov tlačidlom alebo pri zatvorení okna.
+- Názvy: v rozhraní sú „Tlačové zostavy“ a „Uložené zostavy“ (predtým „Kalkulácie“ / „Uložené kalkulácie“);
+  v kóde ostali `PriceListForm` a `CalculationEdition*`. „Kalkulácia“ je už len výpočet jedného výrobku
+  a názov programu.
+- Esc zatvára každé okno okrem hlavného menu a úvodnej obrazovky (`AppForm.ProcessDialogKey`, vypína sa cez
+  `CloseOnEscape`) — rovnako ako krížik, teda vrátane otázok a ukladania pri zatváraní. Rozpísanú bunku
+  tabuľky a rozpísaný názov výrobku Esc najprv vráti, okno zatvorí až ďalší.
+- Detail výrobku ukladá všetko hneď (riadky, poradie); názov tlačidlom alebo pri zatvorení okna.
+- Typ výrobku sa určuje len pri vytvorení (filter v `ProductsForm`, pri „Všetky“ otázka) — v detaile je zoznam
+  typu neaktívny, zmena by potichu prepočítala náklady aj cenu.
+- Materiály a réžie sa ukladajú tlačidlom Uložiť; zatvorenie okna s neuloženými zmenami sa najprv opýta.
 - Hľadanie ide cez `TextSearch.Matches` — bez ohľadu na veľkosť písmen a diakritiku.
 - Materiál/réžiu použitú v zložení nemožno zmazať (FK `Restrict` + kontrola vo formulári).
 

@@ -7,6 +7,7 @@ namespace Kalkulacie.App.Forms;
 /// <summary>
 /// Prehľad koeficientov, s ktorými bola uložená kalkulácia výrobku vypočítaná: karta s dlaždicami
 /// (prirážky v percentách ako v okne Koeficienty). Zobrazuje len koeficienty platné pre typ výroby výrobku.
+/// V druhom rade sú hodnoty Ceny II; chýba pri kalkuláciách uložených skôr, než Cena II pribudla.
 /// </summary>
 internal sealed class CoefficientsPanel : Control, ICustomPainted
 {
@@ -19,8 +20,12 @@ internal sealed class CoefficientsPanel : Control, ICustomPainted
 
     private sealed record Tile(string Label, string Value);
 
+    /// <summary>Výška, ktorú karta práve potrebuje: jeden rad dlaždíc, s Cenou II dva.</summary>
+    public int PreferredHeight => _priceIITiles.Count > 0 ? 112 : 70;
+
     private string _subtitle = "";
     private List<Tile> _tiles = [];
+    private List<Tile> _priceIITiles = [];
 
     public CoefficientsPanel()
     {
@@ -37,6 +42,7 @@ internal sealed class CoefficientsPanel : Control, ICustomPainted
         {
             _subtitle = "";
             _tiles = [];
+            _priceIITiles = [];
         }
         else
         {
@@ -50,21 +56,32 @@ internal sealed class CoefficientsPanel : Control, ICustomPainted
                 new Tile("Prirážka k UVN", Percent(manual ? used.MarginManual : used.MarginAutomatic)),
                 new Tile("Zaokrúhľovanie", Rounding(used.RoundingDecimals)),
             ];
+            _priceIITiles = calculation.Summary.PriceII is not null && used.PriceIILaborCoefficient is { } labor
+                ?
+                [
+                    new Tile("Cena II – koeficient práce", Percent(labor)),
+                    new Tile("Cena II – doprava", Share(used.PriceIITransport)),
+                    new Tile("Cena II – platba v hotovosti", Share(used.PriceIICashPayment)),
+                ]
+                : [];
         }
 
         AccessibleDescription = _tiles.Count == 0
             ? ""
-            : _subtitle + ". " + string.Join(". ", _tiles.Select(t => $"{t.Label}: {t.Value}"));
+            : _subtitle + ". " + string.Join(". ", _tiles.Concat(_priceIITiles).Select(t => $"{t.Label}: {t.Value}"));
         Invalidate();
     }
 
     /// <summary>Koeficient ako prirážka v percentách (1,15 → „+15 %“), rovnako ako v okne Koeficienty.</summary>
-    private static string Percent(decimal coefficient)
+    internal static string Percent(decimal coefficient)
     {
         decimal percent = (coefficient - 1) * 100;
         string sign = percent > 0 ? "+" : percent < 0 ? "−" : "";
         return $"{sign}{Math.Abs(percent):0.####} %";
     }
+
+    /// <summary>Podiel z UVN II ako percentá (0,05 → „+5 %“); „—“, ak ho uložená kalkulácia nemá.</summary>
+    private static string Share(decimal? share) => share is { } value ? Percent(1 + value) : "—";
 
     private static string Rounding(int? decimals) => decimals switch
     {
@@ -102,8 +119,12 @@ internal sealed class CoefficientsPanel : Control, ICustomPainted
 
         int labelHeight = LabelFont.Height, valueHeight = ValueFont.Height;
         int blockHeight = labelHeight + S(1) + valueHeight;
-        int top = Math.Max(S(4), (Height - blockHeight) / 2);
         int pad = S(14);
+
+        // Jeden rad dlaždíc je zvislo v strede karty; s Cenou II sú rady dva a karta sa delí na polovice
+        int rows = _priceIITiles.Count > 0 ? 2 : 1;
+        int rowHeight = Height / rows;
+        int top = Math.Max(S(4), (rowHeight - blockHeight) / 2);
 
         // Nadpis vľavo: čo karta ukazuje, pre aký typ výroby a kedy sa počítalo
         int headingWidth = Math.Min(S(200), Width / 4);
@@ -113,20 +134,31 @@ internal sealed class CoefficientsPanel : Control, ICustomPainted
         heading.Height = labelHeight;
         TextRenderer.DrawText(g, _subtitle, LabelFont, heading, Theme.TextMuted, Theme.Surface, TextFlags);
 
-        // Dlaždice: popis a hodnota
+        // Dlaždice: popis a hodnota. Oba rady majú rovnako široké stĺpce, aby boli pod sebou.
         float tileWidth = (Width - headingWidth) / (float)_tiles.Count;
         using var line = new Pen(Theme.GridLine);
         for (int i = 0; i < _tiles.Count; i++)
         {
-            var tile = _tiles[i];
             int x = (int)(headingWidth + i * tileWidth);
             g.DrawLine(line, x, S(10), x, Height - S(10));
+        }
+        if (rows == 2)
+            g.DrawLine(line, headingWidth, rowHeight, Width - S(10), rowHeight);
 
-            var text = new Rectangle(x + pad, top, (int)tileWidth - pad - S(6), labelHeight);
-            TextRenderer.DrawText(g, tile.Label, LabelFont, text, Theme.TextMuted, Theme.Surface, TextFlags);
-            text.Offset(0, labelHeight + S(1));
-            text.Height = valueHeight;
-            TextRenderer.DrawText(g, tile.Value, ValueFont, text, Theme.Text, Theme.Surface, TextFlags);
+        DrawTiles(_tiles, top);
+        DrawTiles(_priceIITiles, rowHeight + top);
+
+        void DrawTiles(List<Tile> tiles, int y)
+        {
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                int x = (int)(headingWidth + i * tileWidth);
+                var text = new Rectangle(x + pad, y, (int)tileWidth - pad - S(6), labelHeight);
+                TextRenderer.DrawText(g, tiles[i].Label, LabelFont, text, Theme.TextMuted, Theme.Surface, TextFlags);
+                text.Offset(0, labelHeight + S(1));
+                text.Height = valueHeight;
+                TextRenderer.DrawText(g, tiles[i].Value, ValueFont, text, Theme.Text, Theme.Surface, TextFlags);
+            }
         }
     }
 }

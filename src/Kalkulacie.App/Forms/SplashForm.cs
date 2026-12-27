@@ -12,6 +12,9 @@ public class SplashForm : AppForm
     private readonly Font _textFont = new("Segoe UI", 9.75F);
     private string _status = "Spúšťam…";
 
+    // Zatvára ju len Program po zobrazení hlavného okna
+    protected override bool CloseOnEscape => false;
+
     public SplashForm()
     {
         FormBorderStyle = FormBorderStyle.None;

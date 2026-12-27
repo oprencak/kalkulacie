@@ -173,6 +173,15 @@ namespace Kalkulacie.Core.Migrations
                     b.Property<decimal>("PieceMaterial")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("PriceIICashPayment")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PriceIILaborCoefficient")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PriceIITransport")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("RoundingDecimals")
                         .HasColumnType("INTEGER");
 
@@ -189,6 +198,9 @@ namespace Kalkulacie.Core.Migrations
                             MarginAutomatic = 1.08m,
                             MarginManual = 1.15m,
                             PieceMaterial = 1.03m,
+                            PriceIICashPayment = 0m,
+                            PriceIILaborCoefficient = 1m,
+                            PriceIITransport = 0m,
                             RoundingDecimals = 3
                         });
                 });

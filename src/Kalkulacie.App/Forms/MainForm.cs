@@ -14,6 +14,9 @@ public partial class MainForm : AppForm
 
     private ReleaseInfo? _release;
 
+    // Hlavné menu sa klávesom Esc nezatvára — ukončil by sa celý program
+    protected override bool CloseOnEscape => false;
+
     /// <summary>
     /// Na pozadí zistí, či je na GitHube novšia verzia. Štart nezdržuje; bez internetu alebo pri chybe
     /// sa nestane nič.
@@ -65,9 +68,9 @@ public partial class MainForm : AppForm
 
         int height = pnlHeader.Height;
         int logo = height * 48 / 76, margin = (height - logo) / 2;
-        g.DrawImage(_logo, btnKalkulacie.Left, margin, logo, logo);
+        g.DrawImage(_logo, btnPriceList.Left, margin, logo, logo);
 
-        int textX = btnKalkulacie.Left + logo + margin;
+        int textX = btnPriceList.Left + logo + margin;
         int y = (height - _titleFont.Height - _versionFont.Height) / 2 - 1;
         using var light = new SolidBrush(Color.FromArgb(200, 232, 226));
         g.DrawString("Kalkulácie", _titleFont, Brushes.White, textX - 3, y);
@@ -108,7 +111,7 @@ public partial class MainForm : AppForm
         UpdateDbInfo();
     }
 
-    private void btnKalkulacie_Click(object sender, EventArgs e)
+    private void btnPriceList_Click(object sender, EventArgs e)
     {
         using var form = new PriceListForm();
         form.ShowDialog(this);

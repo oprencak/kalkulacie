@@ -17,12 +17,13 @@ internal sealed class CalculationEditionForm : AppForm
         Margin = new Padding(3, 6, 3, 0),
     };
     private readonly DataGridView _products = EditionControls.Grid(
-        (nameof(ProductRow.Name), "Výrobok", 26, null), (nameof(ProductRow.Mode), "Výroba", 10, null),
-        (nameof(ProductRow.Material), "Materiál", 11, EditionControls.DecimalFormat),
-        (nameof(ProductRow.Labor), "Práca", 11, EditionControls.DecimalFormat),
-        (nameof(ProductRow.Uvn), "UVN", 11, EditionControls.DecimalFormat),
-        (nameof(ProductRow.Price), "Cena", 12, EditionControls.DecimalFormat),
-        (nameof(ProductRow.CalculatedAt), "Dátum výpočtu", 19, null));
+        (nameof(ProductRow.Name), "Výrobok", 24, null), (nameof(ProductRow.Mode), "Výroba", 9, null),
+        (nameof(ProductRow.Material), "Materiál", 10, EditionControls.DecimalFormat),
+        (nameof(ProductRow.Labor), "Práca", 10, EditionControls.DecimalFormat),
+        (nameof(ProductRow.Uvn), "UVN", 10, EditionControls.DecimalFormat),
+        (nameof(ProductRow.Price), "Cena", 10, EditionControls.DecimalFormat),
+        (nameof(ProductRow.PriceII), "Cena II", 10, EditionControls.DecimalFormat),
+        (nameof(ProductRow.CalculatedAt), "Dátum výpočtu", 17, null));
     private readonly DataGridView _composition = EditionControls.Grid(
         (nameof(SavedCalculationRow.Position), "Poradie", 7, "0"), (nameof(DetailRow.Type), "Typ", 10, null),
         (nameof(SavedCalculationRow.Name), "Položka", 22, null), (nameof(SavedCalculationRow.Unit), "MJ", 7, null),
@@ -36,6 +37,7 @@ internal sealed class CalculationEditionForm : AppForm
     private readonly Button _recalculateSelected;
     private readonly Button _recalculateAll;
     private readonly Button _output;
+    private readonly TableLayoutPanel _layout;
     private bool _dirty;
 
     private sealed record ProductRow(CalculationEditionProduct Product)
@@ -46,20 +48,23 @@ internal sealed class CalculationEditionForm : AppForm
         public decimal Labor => Product.Calculation.Summary.OperationTotal;
         public decimal Uvn => Product.Calculation.Summary.Uvn;
         public decimal Price => Product.Calculation.Summary.BasePrice;
+        /// <summary>Prázdne pri kalkulácii uloženej skôr, než Cena II pribudla — vyplní ju prepočet.</summary>
+        public decimal? PriceII => Product.Calculation.Summary.PriceII?.Price;
         public string CalculatedAt => Product.Calculation.CalculatedAtUtc.ToLocalTime().ToString("d.M.yyyy HH:mm");
     }
 
     private sealed record DetailRow(int Position, string Type, string? Name, string? Unit, decimal Quantity,
         decimal? DimensionA, decimal? DimensionB, decimal? InputPrice, decimal Cost);
 
-    private sealed record PriceChange(string Product, string Mode, decimal Previous, decimal? New, decimal? Difference, string Status);
+    private sealed record PriceChange(string Product, string Mode, decimal Previous, decimal? New, decimal? Difference,
+        decimal? PreviousII, decimal? NewII, string Status);
 
     private CalculationEditionProduct? SelectedProduct => (_products.CurrentRow?.DataBoundItem as ProductRow)?.Product;
 
     public CalculationEditionForm(CalculationEdition edition)
     {
         _edition = edition;
-        Text = edition.Name.Length == 0 ? "Nová kalkulácia" : $"Uložená kalkulácia — {edition.Name}";
+        Text = edition.Name.Length == 0 ? "Nová zostava" : $"Uložená zostava — {edition.Name}";
         ClientSize = new Size(1050, 680);
         MinimumSize = new Size(830, 540);
         StartPosition = FormStartPosition.CenterParent;
@@ -75,21 +80,21 @@ internal sealed class CalculationEditionForm : AppForm
         });
         _recalculateAll = EditionControls.Button("Prepočítať všetky…", () => Recalculate(_edition.Products));
         _output = EditionControls.Button("Tlač a export…", OpenOutput);
-        var save = Theme.Primary(EditionControls.Button("Uložiť kalkuláciu", Save));
+        var save = Theme.Primary(EditionControls.Button("Uložiť zostavu", Save));
         var close = EditionControls.Button("Zavrieť", Close);
         CancelButton = close;
 
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 9, Padding = new Padding(10) };
+        var layout = _layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 9, Padding = new Padding(10) };
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 52));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 48));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, _coefficients.PreferredHeight));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.Controls.Add(EditionControls.Bar(FieldLabel("Názov kalkulácie"), _name, FieldLabel("Dátum"), _date), 0, 0);
+        layout.Controls.Add(EditionControls.Bar(FieldLabel("Názov zostavy"), _name, FieldLabel("Dátum"), _date), 0, 0);
         var noteLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
         noteLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         noteLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -136,6 +141,7 @@ internal sealed class CalculationEditionForm : AppForm
             r.DimensionB, r.InputPrice, r.Cost)).ToList();
 
         _coefficients.Display(calculation);
+        _layout.RowStyles[_layout.GetRow(_coefficients)].Height = _coefficients.PreferredHeight;
         _warnings.Text = calculation is null ? "" : string.Join(Environment.NewLine, calculation.Warnings.Select(w => $"Upozornenie: {w}"));
         _warnings.Visible = _warnings.Text.Length > 0;
     }
@@ -172,7 +178,8 @@ internal sealed class CalculationEditionForm : AppForm
             var before = product.Calculation.Summary.BasePrice;
             var after = replacement?.Calculation.Summary.BasePrice;
             var status = replacement is null ? "Chýba v databáze" : $"Upozornenia: {replacement.Calculation.Warnings.Count}";
-            return new PriceChange(product.ProductName, EditionControls.ModeLabel(product.Calculation.Mode), before, after, after - before, status);
+            return new PriceChange(product.ProductName, EditionControls.ModeLabel(product.Calculation.Mode), before, after, after - before,
+                product.Calculation.Summary.PriceII?.Price, replacement?.Calculation.Summary.PriceII?.Price, status);
         }).ToList();
         if (!ConfirmRecalculation(changes, replacements.Count > 0)) return;
 
@@ -191,14 +198,16 @@ internal sealed class CalculationEditionForm : AppForm
         using var dialog = new AppForm
         {
             Text = "Porovnanie pred prepočtom", StartPosition = FormStartPosition.CenterParent,
-            ClientSize = new Size(810, 340), MinimumSize = new Size(650, 260), ShowInTaskbar = false,
+            ClientSize = new Size(940, 340), MinimumSize = new Size(650, 260), ShowInTaskbar = false,
         };
         var grid = EditionControls.Grid(
-            (nameof(PriceChange.Product), "Výrobok", 27, null), (nameof(PriceChange.Mode), "Výroba", 12, null),
-            (nameof(PriceChange.Previous), "Pôvodná cena", 13, EditionControls.DecimalFormat),
-            (nameof(PriceChange.New), "Nová cena", 13, EditionControls.DecimalFormat),
-            (nameof(PriceChange.Difference), "Rozdiel", 12, EditionControls.DecimalFormat),
-            (nameof(PriceChange.Status), "Kontrola", 23, null));
+            (nameof(PriceChange.Product), "Výrobok", 22, null), (nameof(PriceChange.Mode), "Výroba", 8, null),
+            (nameof(PriceChange.Previous), "Pôvodná cena", 11, EditionControls.DecimalFormat),
+            (nameof(PriceChange.New), "Nová cena", 11, EditionControls.DecimalFormat),
+            (nameof(PriceChange.Difference), "Rozdiel", 10, EditionControls.DecimalFormat),
+            (nameof(PriceChange.PreviousII), "Pôvodná cena II", 12, EditionControls.DecimalFormat),
+            (nameof(PriceChange.NewII), "Nová cena II", 12, EditionControls.DecimalFormat),
+            (nameof(PriceChange.Status), "Kontrola", 14, null));
         grid.DataSource = changes;
         var apply = new Button { Text = "Použiť prepočet", AutoSize = true, DialogResult = DialogResult.OK, Enabled = canApply };
         var cancel = new Button { Text = canApply ? "Zrušiť" : "Zavrieť", AutoSize = true, DialogResult = DialogResult.Cancel };
@@ -225,7 +234,7 @@ internal sealed class CalculationEditionForm : AppForm
     {
         if (string.IsNullOrWhiteSpace(_name.Text))
         {
-            MessageBox.Show(this, "Zadajte názov kalkulácie.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "Zadajte názov zostavy.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             _name.Focus();
             return;
         }
@@ -237,7 +246,7 @@ internal sealed class CalculationEditionForm : AppForm
         _name.Text = _edition.Name;
         _dirty = false;
         ShowProductDetail();
-        Text = $"Uložená kalkulácia — {_edition.Name}";
+        Text = $"Uložená zostava — {_edition.Name}";
     }
 
     private void OpenOutput()
@@ -250,7 +259,7 @@ internal sealed class CalculationEditionForm : AppForm
     {
         if (_dirty && e.CloseReason == CloseReason.UserClosing)
         {
-            e.Cancel = MessageBox.Show(this, "Zavrieť kalkuláciu bez uloženia zmien?", Text, MessageBoxButtons.YesNo,
+            e.Cancel = MessageBox.Show(this, "Zavrieť zostavu bez uloženia zmien?", Text, MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes;
         }
         base.OnFormClosing(e);

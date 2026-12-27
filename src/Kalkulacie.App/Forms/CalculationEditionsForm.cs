@@ -4,9 +4,9 @@ namespace Kalkulacie.App.Forms;
 
 internal sealed class CalculationEditionsForm : AppForm
 {
-    private readonly TextBox _search = new() { Width = 330, PlaceholderText = "Názov kalkulácie alebo výrobku" };
+    private readonly TextBox _search = new() { Width = 330, PlaceholderText = "Názov zostavy alebo výrobku" };
     private readonly DataGridView _grid = EditionControls.Grid(
-        (nameof(EditionRow.Name), "Kalkulácia", 64, null),
+        (nameof(EditionRow.Name), "Zostava", 64, null),
         (nameof(EditionRow.Date), "Dátum", 21, null),
         (nameof(EditionRow.ProductCount), "Výrobky", 15, "0"));
     private readonly Button _open;
@@ -25,7 +25,7 @@ internal sealed class CalculationEditionsForm : AppForm
 
     public CalculationEditionsForm()
     {
-        Text = "Uložené kalkulácie";
+        Text = "Uložené zostavy";
         ClientSize = new Size(750, 470);
         MinimumSize = new Size(570, 330);
         StartPosition = FormStartPosition.CenterParent;
@@ -42,7 +42,7 @@ internal sealed class CalculationEditionsForm : AppForm
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.Controls.Add(EditionControls.Bar(new Label { Text = "Hľadať", AutoSize = true, Margin = new Padding(3, 7, 8, 0) }, _search), 0, 0);
         layout.Controls.Add(_grid, 0, 1);
-        layout.Controls.Add(EditionControls.Bar(Theme.Primary(EditionControls.Button("Nová kalkulácia…", NewEdition)), _open, _copy, _delete, close), 0, 2);
+        layout.Controls.Add(EditionControls.Bar(Theme.Primary(EditionControls.Button("Nová zostava…", NewEdition)), _open, _copy, _delete, close), 0, 2);
         Controls.Add(layout);
 
         _search.TextChanged += (_, _) => ApplyFilter();
@@ -101,7 +101,7 @@ internal sealed class CalculationEditionsForm : AppForm
     private void DeleteSelected()
     {
         if (SelectedEdition is not { } selected) return;
-        if (MessageBox.Show(this, $"Natrvalo zmazať kalkuláciu „{selected.Name}“?", "Zmazať kalkuláciu",
+        if (MessageBox.Show(this, $"Natrvalo zmazať zostavu „{selected.Name}“?", "Zmazať zostavu",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
         {
             CalculationEditions.Delete(selected);

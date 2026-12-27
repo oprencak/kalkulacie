@@ -35,10 +35,12 @@ Cenové vzorce sú prevzaté z originálu.
 - **Materiály** — vstupy a suroviny s jednotkou a jednotkovou cenou
 - **Réžia / práca** — operácie so sadzbami
 - **Výrobky** — ručná alebo strojová (automatická) výroba; každý výrobok má zloženie z materiálov a réžií
-- **Kalkulácie** — aktuálny cenník všetkých výrobkov: filter, hľadanie, tlač, náhľad, export do CSV,
+- **Dve ceny výrobku** — Cena (náklady s prirážkou) a Cena II (práca násobená koeficientom, plus doprava
+  a platba v hotovosti ako percentá z UVN II)
+- **Tlačové zostavy** — aktuálny cenník ručnej alebo strojovej výroby: hľadanie, tlač, náhľad, export do CSV,
   výber stĺpcov
-- **Uložené kalkulácie** — cenník uchovaný k určitému dátumu, ktorý sa nezmení, keď sa neskôr zmenia ceny
-- **Koeficienty** — prirážky a zaokrúhľovanie cenových vzorcov, nastaviteľné bez zásahu do programu
+- **Uložené zostavy** — cenník uchovaný k určitému dátumu, ktorý sa nezmení, keď sa neskôr zmenia ceny
+- **Koeficienty** — prirážky, percentá Ceny II a zaokrúhľovanie cenových vzorcov, nastaviteľné bez zásahu do programu
 - **Viac databáz** — napríklad ostrá a skúšobná; výber pri štarte
 - **Automatické zálohy** a **aktualizácia** jedným kliknutím
 
@@ -71,7 +73,8 @@ okno „Kde sa používa“.
 
 ### 2. Výrobky a zloženie
 
-V **Výrobky** vytvorte výrobok a zvoľte typ výroby (ručná / automat). V detaile výrobku pridávajte riadky zloženia:
+V **Výrobky** vytvorte výrobok a zvoľte typ výroby (ručná / automat). Typ sa volí len pri vytvorení —
+berie sa z filtra zoznamu, pri filtri „Všetky“ sa naň program opýta — a neskôr sa už nedá zmeniť. V detaile výrobku pridávajte riadky zloženia:
 
 | Riadok | Čo sa zadáva |
 |---|---|
@@ -82,38 +85,54 @@ V **Výrobky** vytvorte výrobok a zvoľte typ výroby (ručná / automat). V de
 Poradie riadkov meníte tlačidlami Hore / Dole. Zmeny v zložení sa ukladajú hneď, cena sa prepočíta okamžite.
 Podobný výrobok najrýchlejšie vytvoríte kopírovaním existujúceho.
 
-![Detail výrobku so zložením a cenou](docs/detail-vyrobku.png)
+Pod zložením sú dve karty s rozpisom výpočtu: vľavo **Cena** (materiál, práca, UVN a cena s prirážkou),
+vpravo **Cena II** (materiál, práca vynásobená koeficientom, UVN II, doprava a platba v hotovosti
+ako percentá z UVN II).
 
-### 3. Cenník
+![Detail výrobku so zložením a dvoma cenami](docs/detail-vyrobku.png)
 
-**Kalkulácie** zobrazia aktuálne ceny všetkých výrobkov. Zoznam možno filtrovať podľa typu výroby, hľadať
-v ňom, tlačiť, zobraziť náhľad a exportovať do CSV (napr. pre Excel). Tlačidlom **Stĺpce…** vyberiete,
-ktoré stĺpce pôjdu do tlače a exportu.
+### 3. Tlačové zostavy
 
-![Cenník všetkých výrobkov](docs/cennik.png)
+**Tlačové zostavy** zobrazia aktuálne ceny výrobkov jedného typu výroby — ručnej alebo strojovej (prepínač
+hore, predvolene ručná). V zozname možno hľadať, tlačiť, zobraziť náhľad a exportovať do CSV (napr. pre Excel). Okrem ceny je v zostave aj celý
+rozpis Ceny II: Práca II (práca vynásobená koeficientom), UVN II, Doprava, Platba v hotovosti a Cena II.
+Tlačidlom **Stĺpce…** vyberiete, ktoré stĺpce pôjdu do tlače a exportu — napríklad len výrobok a Cena II.
+Zostava s veľa stĺpcami sa tlačí na šírku papiera; orientáciu možno zmeniť v dialógu tlače.
+**Náhľad** sa otvorí v prehliadači rozdelený na strany A4 tak, ako ich rozdelí tlač — s hlavičkou stĺpcov
+a pätou „Strana 1 z 3“ na každej strane.
+
+![Tlačová zostava — cenník všetkých výrobkov](docs/tlacove-zostavy.png)
 
 Pred exportom program upozorní na podozrivé kalkulácie: výrobok bez zloženia, materiál s nulovou cenou,
 chýbajúci rozmer plošného materiálu.
 
-### 4. Uložené kalkulácie
+### 4. Uložené zostavy
 
 Ceny sa v bežnom cenníku neukladajú — vždy sa počítajú z aktuálnych cien materiálov a koeficientov. Ak
 potrebujete cenník zachovať v stave k určitému dňu (napr. ponuka pre zákazníka), uložte ho ako
-**Uloženú kalkuláciu**. Tú možno neskôr prepočítať na aktuálne ceny; program najprv ukáže porovnanie
+**uloženú zostavu**. Tú možno neskôr prepočítať na aktuálne ceny; program najprv ukáže porovnanie
 starých a nových cien.
 
-![Zoznam uložených kalkulácií](docs/ulozene-kalkulacie.png)
+![Zoznam uložených zostáv](docs/ulozene-zostavy.png)
+
+Zostavy uložené staršou verziou programu Cenu II nemajú — jej stĺpce ostanú prázdne (a v tlači vypnuté),
+kým zostavu neprepočítate.
 
 ### 5. Koeficienty
 
-V **Koeficienty** sa nastavujú prirážky (v percentách) a počet desatinných miest zaokrúhľovania. Zmena sa
-hneď prejaví vo všetkých výrobkoch. Ku každému koeficientu je nápoveda (ikona ⓘ alebo F1).
+V **Koeficienty** sa nastavujú prirážky, koeficient práce Ceny II, jej doprava a platba v hotovosti
+(všetko v percentách) a počet desatinných miest zaokrúhľovania. Zmena sa hneď prejaví vo všetkých výrobkoch. Ku každej položke je
+nápoveda (ikona ⓘ alebo F1).
 
 ![Nastavenie koeficientov](docs/koeficienty.png)
 
-### Hľadanie
+### Hľadanie a klávesnica
 
 Hľadanie vo všetkých zoznamoch nerozlišuje veľké a malé písmená ani diakritiku — `ziarovka` nájde `Žiarovka`.
+
+Každé okno okrem hlavného menu zatvoríte klávesom **Esc**. Rozpísanú bunku tabuľky alebo rozpísaný názov
+výrobku Esc najprv vráti do pôvodného stavu; okno zatvorí až ďalšie stlačenie. V materiáloch a réžiách sa
+program pri neuložených zmenách opýta, či ich uložiť.
 
 ## Ako sa počíta cena
 
@@ -132,6 +151,20 @@ Súčet všetkých riadkov je **UVN** (úplné vlastné náklady). Predajná cen
 |---|---|---|
 | Ručná | `R(UVN × prirážka)` | 1,15 |
 | Automat | `R(UVN × prirážka)` | 1,08 |
+
+**Cena II** je druhý spôsob výpočtu — pre ručnú aj strojovú výrobu rovnaký, prirážka k UVN sa do nej nepočíta:
+
+| Položka | Vzorec | Predvolená hodnota |
+|---|---|---|
+| Práca v Cene II | `R(súčet práce × koeficient)` | 1 |
+| UVN II | `R(súčet materiálu + práca v Cene II)` | — |
+| Doprava | `R(UVN II × percento dopravy)` | 0 % |
+| Platba v hotovosti | `R(UVN II × percento platby v hotovosti)` | 0 % |
+| Cena II | `R(UVN II + doprava + platba v hotovosti)` | — |
+
+Koeficient práce sa zadáva v percentách ako prirážka k práci (20 % = koeficient 1,2).
+Doprava a platba v hotovosti sú percentá z UVN II. Každé sa počíta z UVN II samostatne, nie jedno z druhého
+(pri 5 % a 2 % je z UVN II 100,00 Cena II 107,00). Záporné percento cenu zníži.
 
 Koeficienty sú uložené v databáze, každá databáza má vlastné.
 

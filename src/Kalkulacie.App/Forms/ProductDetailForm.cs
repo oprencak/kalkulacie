@@ -19,7 +19,6 @@ public partial class ProductDetailForm : AppForm
         InitializeComponent();
         Theme.Primary(btnAddMaterial);
         Theme.Primary(btnAddOperation);
-        panelSummary.Resize += (_, _) => panelSummary.Invalidate();
         _productId = productId;
         _db = AppDb.CreateContext();
         Load += OnLoad;
@@ -39,7 +38,8 @@ public partial class ProductDetailForm : AppForm
         txtName.Text = _product.Name;
         cmbMode.DataSource = Enum.GetValues<CalculationMode>();
         cmbMode.SelectedItem = _product.Mode;
-        cmbMode.SelectedIndexChanged += OnModeChanged;
+        // Typ sa určuje pri vytvorení výrobku (ProductsForm) — zmena by potichu prepočítala náklady aj cenu
+        cmbMode.Enabled = false;
         Text = $"Výrobok — {_product.Name}";
 
         RefreshGrid();
@@ -104,28 +104,30 @@ public partial class ProductDetailForm : AppForm
     private void RefreshSummary()
     {
         var summary = PriceCalculator.Calculate(_product, _settings);
-        lblMaterialTotal.Text = $"{summary.MaterialTotal:N4}";
-        lblOperationTotal.Text = $"{summary.OperationTotal:N4}";
-        lblUvn.Text = $"{summary.Uvn:N4}";
-        lblBasePrice.Text = $"{summary.BasePrice:N4}";
+        var priceII = summary.PriceII!; // Calculate ju vypĺňa vždy; null je len v starších uložených kalkuláciách
+        decimal margin = _product.Mode == CalculationMode.Manual ? _settings.MarginManual : _settings.MarginAutomatic;
+
+        pricePanel.Display(
+            new("Cena", Amount(summary.BasePrice), $"UVN {CoefficientsPanel.Percent(margin)}"),
+            new("Materiál", Amount(summary.MaterialTotal)),
+            new("Práca", Amount(summary.OperationTotal)),
+            new("UVN", Amount(summary.Uvn)));
+
+        priceIIPanel.Display(
+            new("Cena II", Amount(priceII.Price)),
+            new("Materiál", Amount(summary.MaterialTotal)),
+            new("Práca", Amount(priceII.Labor), CoefficientsPanel.Percent(_settings.PriceIILaborCoefficient)),
+            new("UVN II", Amount(priceII.Uvn)),
+            new("Doprava", Amount(priceII.Transport), ShareOfUvnII(_settings.PriceIITransport)),
+            new("Platba v hotovosti", Amount(priceII.CashPayment), ShareOfUvnII(_settings.PriceIICashPayment)));
     }
 
-    private void panelSummary_Paint(object? sender, PaintEventArgs e)
-    {
-        using var pen = new Pen(Theme.Border);
-        e.Graphics.DrawRectangle(pen, 0, 0, panelSummary.Width - 1, panelSummary.Height - 1);
-    }
+    private static string ShareOfUvnII(decimal share) => $"{share * 100:0.####} % z UVN II";
 
-    // Všetko v tomto okne sa ukladá hneď: riadky zloženia, typ výrobku (zmenou v zozname)
-    // aj názov (tlačidlom Uložiť alebo najneskôr pri zatvorení okna).
+    private static string Amount(decimal value) => value.ToString("N4");
 
-    private void OnModeChanged(object? sender, EventArgs e)
-    {
-        _product.Mode = (CalculationMode)cmbMode.SelectedItem!;
-        _db.SaveChanges();
-        RefreshGrid();
-        RefreshSummary();
-    }
+    // Všetko v tomto okne sa ukladá hneď: riadky zloženia aj názov (tlačidlom Uložiť alebo najneskôr
+    // pri zatvorení okna). Typ výrobku sa tu zmeniť nedá.
 
     /// <summary>Uloží názov, ak sa zmenil. Vráti false, ak je prázdny.</summary>
     private bool SaveName()
@@ -148,6 +150,21 @@ public partial class ProductDetailForm : AppForm
     }
 
     private void btnSave_Click(object sender, EventArgs e) => SaveName();
+
+    /// <summary>
+    /// Esc v rozpísanom názve najprv vráti pôvodný názov — zatvorenie okna by ho inak uložilo.
+    /// Okno zatvorí až ďalší Esc (<see cref="AppForm.ProcessDialogKey"/>).
+    /// </summary>
+    protected override bool ProcessDialogKey(Keys keyData)
+    {
+        if (keyData == Keys.Escape && txtName.Focused && _product is not null && txtName.Text.Trim() != _product.Name)
+        {
+            txtName.Text = _product.Name;
+            txtName.SelectAll();
+            return true;
+        }
+        return base.ProcessDialogKey(keyData);
+    }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {

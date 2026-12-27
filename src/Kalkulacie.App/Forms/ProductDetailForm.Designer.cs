@@ -25,13 +25,11 @@ partial class ProductDetailForm
         this.btnDeleteRow = new Button();
         this.btnMoveUp = new Button();
         this.btnMoveDown = new Button();
-        this.panelSummary = new Panel();
-        this.lblMaterialTotal = new Label();
-        this.lblOperationTotal = new Label();
-        this.lblUvn = new Label();
-        this.lblBasePrice = new Label();
+        this.summaryLayout = new TableLayoutPanel();
+        this.pricePanel = new PriceBreakdownPanel();
+        this.priceIIPanel = new PriceBreakdownPanel();
         ((System.ComponentModel.ISupportInitialize)(this.gridRows)).BeginInit();
-        this.panelSummary.SuspendLayout();
+        this.summaryLayout.SuspendLayout();
         this.SuspendLayout();
 
         // lblNameLabel
@@ -62,7 +60,7 @@ partial class ProductDetailForm
         // gridRows
         this.gridRows.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         this.gridRows.Location = new Point(12, 50);
-        this.gridRows.Size = new Size(858, 378);
+        this.gridRows.Size = new Size(858, 354);
         this.gridRows.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         this.gridRows.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         this.gridRows.ReadOnly = true;
@@ -71,80 +69,70 @@ partial class ProductDetailForm
 
         // btnAddMaterial
         this.btnAddMaterial.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnAddMaterial.Location = new Point(12, 440);
+        this.btnAddMaterial.Location = new Point(12, 416);
         this.btnAddMaterial.Size = new Size(110, 28);
         this.btnAddMaterial.Text = "+ Materiál";
         this.btnAddMaterial.Click += new EventHandler(this.btnAddMaterial_Click);
 
         // btnAddOperation
         this.btnAddOperation.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnAddOperation.Location = new Point(130, 440);
+        this.btnAddOperation.Location = new Point(130, 416);
         this.btnAddOperation.Size = new Size(100, 28);
         this.btnAddOperation.Text = "+ Práca";
         this.btnAddOperation.Click += new EventHandler(this.btnAddOperation_Click);
 
         // btnEditRow
         this.btnEditRow.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnEditRow.Location = new Point(238, 440);
+        this.btnEditRow.Location = new Point(238, 416);
         this.btnEditRow.Size = new Size(90, 28);
         this.btnEditRow.Text = "Upraviť";
         this.btnEditRow.Click += new EventHandler(this.btnEditRow_Click);
 
         // btnDeleteRow
         this.btnDeleteRow.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnDeleteRow.Location = new Point(336, 440);
+        this.btnDeleteRow.Location = new Point(336, 416);
         this.btnDeleteRow.Size = new Size(90, 28);
         this.btnDeleteRow.Text = "Vymazať";
         this.btnDeleteRow.Click += new EventHandler(this.btnDeleteRow_Click);
 
         // btnMoveUp
         this.btnMoveUp.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnMoveUp.Location = new Point(446, 440);
+        this.btnMoveUp.Location = new Point(446, 416);
         this.btnMoveUp.Size = new Size(80, 28);
         this.btnMoveUp.Text = "▲ Hore";
         this.btnMoveUp.Click += new EventHandler(this.btnMoveUp_Click);
 
         // btnMoveDown
         this.btnMoveDown.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnMoveDown.Location = new Point(534, 440);
+        this.btnMoveDown.Location = new Point(534, 416);
         this.btnMoveDown.Size = new Size(80, 28);
         this.btnMoveDown.Text = "▼ Dole";
         this.btnMoveDown.Click += new EventHandler(this.btnMoveDown_Click);
 
-        // panelSummary — súhrn ceny: štyri hodnoty vedľa seba, popis nad hodnotou
-        this.panelSummary.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        this.panelSummary.BackColor = Theme.Surface;
-        this.panelSummary.Location = new Point(12, 478);
-        this.panelSummary.Size = new Size(858, 62);
-        this.panelSummary.Paint += new PaintEventHandler(this.panelSummary_Paint);
+        // summaryLayout — dve karty vedľa seba, každá na polovicu šírky: rozpis Ceny a rozpis Ceny II
+        this.summaryLayout.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        this.summaryLayout.Location = new Point(12, 454);
+        this.summaryLayout.Size = new Size(858, 154);
+        this.summaryLayout.ColumnCount = 2;
+        this.summaryLayout.RowCount = 1;
+        this.summaryLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        this.summaryLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        this.summaryLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        this.summaryLayout.Controls.Add(this.pricePanel, 0, 0);
+        this.summaryLayout.Controls.Add(this.priceIIPanel, 1, 0);
 
-        var captionFont = new Font("Segoe UI", 8.25F);
-        var valueFont = new Font("Segoe UI Semibold", 12F);
-        var summary = new (string Caption, Label Value)[]
-        {
-            ("Materiál", this.lblMaterialTotal), ("Práca", this.lblOperationTotal),
-            ("UVN", this.lblUvn), ("Cena", this.lblBasePrice),
-        };
-        for (int i = 0; i < summary.Length; i++)
-        {
-            int x = 16 + i * 180;
-            this.panelSummary.Controls.Add(new Label
-            {
-                Location = new Point(x, 9), Size = new Size(170, 16),
-                Text = summary[i].Caption, Font = captionFont, ForeColor = Theme.TextMuted,
-            });
-            summary[i].Value.Location = new Point(x - 2, 26);
-            summary[i].Value.Size = new Size(174, 26);
-            summary[i].Value.Font = valueFont;
-            summary[i].Value.AutoEllipsis = true;
-            this.panelSummary.Controls.Add(summary[i].Value);
-        }
-        this.lblBasePrice.ForeColor = Theme.Accent;
+        // pricePanel
+        this.pricePanel.Dock = DockStyle.Fill;
+        this.pricePanel.Margin = new Padding(0, 0, 6, 0);
+
+        // priceIIPanel
+        this.priceIIPanel.Dock = DockStyle.Fill;
+        this.priceIIPanel.Margin = new Padding(6, 0, 0, 0);
 
         // ProductDetailForm
         this.AutoScaleDimensions = new SizeF(7F, 15F);
         this.AutoScaleMode = AutoScaleMode.Font;
-        this.ClientSize = new Size(882, 552);
+        this.ClientSize = new Size(882, 620);
         this.Controls.Add(this.lblNameLabel);
         this.Controls.Add(this.txtName);
         this.Controls.Add(this.lblModeLabel);
@@ -157,13 +145,13 @@ partial class ProductDetailForm
         this.Controls.Add(this.btnDeleteRow);
         this.Controls.Add(this.btnMoveUp);
         this.Controls.Add(this.btnMoveDown);
-        this.Controls.Add(this.panelSummary);
+        this.Controls.Add(this.summaryLayout);
         this.MinimumSize = new Size(600, 500);
         this.Name = "ProductDetailForm";
         this.StartPosition = FormStartPosition.CenterParent;
         this.Text = "Výrobok";
         ((System.ComponentModel.ISupportInitialize)(this.gridRows)).EndInit();
-        this.panelSummary.ResumeLayout(false);
+        this.summaryLayout.ResumeLayout(false);
         this.ResumeLayout(false);
         this.PerformLayout();
     }
@@ -180,9 +168,7 @@ partial class ProductDetailForm
     private Button btnDeleteRow;
     private Button btnMoveUp;
     private Button btnMoveDown;
-    private Panel panelSummary;
-    private Label lblMaterialTotal;
-    private Label lblOperationTotal;
-    private Label lblUvn;
-    private Label lblBasePrice;
+    private TableLayoutPanel summaryLayout;
+    private PriceBreakdownPanel pricePanel;
+    private PriceBreakdownPanel priceIIPanel;
 }

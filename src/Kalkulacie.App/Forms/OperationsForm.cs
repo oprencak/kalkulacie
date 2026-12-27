@@ -116,17 +116,38 @@ public partial class OperationsForm : AppForm
 
     private void btnSave_Click(object sender, EventArgs e) => Save();
 
-    private void Save()
+    /// <summary>Uloží zmeny. Vráti false, ak niektorá položka nemá názov.</summary>
+    private bool Save()
     {
         grid.EndEdit();
         var invalid = _db.Operations.Local.Where(o => string.IsNullOrWhiteSpace(o.Name)).ToList();
         if (invalid.Count > 0)
         {
             MessageBox.Show("Každá réžia musí mať názov.", "Chyba", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
+            return false;
         }
         _db.SaveChanges();
         RefreshView();
+        return true;
+    }
+
+    /// <summary>
+    /// Neuložené úpravy sa pri zatvorení (krížik, Esc) nezahodia bez otázky — zmeny v tabuľke sa ukladajú
+    /// až tlačidlom Uložiť.
+    /// </summary>
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (e.CloseReason == CloseReason.UserClosing)
+        {
+            grid.EndEdit();
+            if (_db.ChangeTracker.HasChanges())
+            {
+                var answer = MessageBox.Show(this, "Uložiť zmeny v réžiách?", Text,
+                    MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                e.Cancel = answer == DialogResult.Cancel || (answer == DialogResult.Yes && !Save());
+            }
+        }
+        base.OnFormClosing(e);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)

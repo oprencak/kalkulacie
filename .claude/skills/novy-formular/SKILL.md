@@ -19,6 +19,9 @@ Pred písaním si prečítaj ten, ktorý je novému oknu najbližší.
 - Dialóg: `StartPosition = FormStartPosition.CenterParent`, otvára sa `using var form = new …; form.ShowDialog(this);`.
 - Okno s meniteľnou veľkosťou má `MinimumSize` a rozloženie cez `Dock` / `TableLayoutPanel`, nie pevné súradnice.
 - Texty sú po slovensky s diakritikou; titulok s podrobnosťou má tvar `Čo — názov` (dlhá pomlčka).
+- Esc okno zatvorí sám (`AppForm.ProcessDialogKey`) — rovnako ako krížik, cez `OnFormClosing`. Okno, ktoré
+  drží neuložené zmeny, sa preto v `OnFormClosing` musí opýtať (vzor `MaterialsForm`). Dialóg s tlačidlom
+  Zrušiť ho nastaví ako `CancelButton`.
 
 ## Vzhľad
 

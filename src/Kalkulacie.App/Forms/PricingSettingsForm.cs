@@ -2,7 +2,10 @@ using Kalkulacie.Core.Entities;
 
 namespace Kalkulacie.App.Forms;
 
-/// <summary>Úprava koeficientov cenových vzorcov aktívnej databázy. Prirážky sa zadávajú v percentách.</summary>
+/// <summary>
+/// Úprava koeficientov cenových vzorcov aktívnej databázy. Všetko sa zadáva v percentách: prirážky,
+/// koeficient práce Ceny II (prirážka k práci) aj jej doprava a platba v hotovosti (percentá z UVN II).
+/// </summary>
 public class PricingSettingsForm : AppForm
 {
     private readonly NumericUpDown _areaManual = Percent();
@@ -10,6 +13,9 @@ public class PricingSettingsForm : AppForm
     private readonly NumericUpDown _piece = Percent();
     private readonly NumericUpDown _marginManual = Percent();
     private readonly NumericUpDown _marginAutomatic = Percent();
+    private readonly NumericUpDown _laborII = Percent();
+    private readonly NumericUpDown _transportII = Percent();
+    private readonly NumericUpDown _cashII = Percent();
     private readonly CheckBox _chkRound = new() { Text = "Zaokrúhľovať riadky a ceny na", AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly NumericUpDown _roundDecimals = new() { Minimum = 0, Maximum = 6, Width = 50, Anchor = AnchorStyles.Left };
 
@@ -41,9 +47,8 @@ public class PricingSettingsForm : AppForm
             table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         AddNote(table,
-            "Koeficienty určujú, o koľko percent sa pri výpočte navýši náklad na materiál a cena výrobku. " +
-            "Platia pre všetky výrobky v tejto databáze. Podrobnosti k položke zobrazíte ukázaním na ikonu " +
-            "informácie alebo klávesom F1.");
+            "Koeficienty platia pre všetky výrobky v tejto databáze. Podrobnosti k položke zobrazíte " +
+            "ukázaním na ikonu informácie alebo klávesom F1.");
 
         AddHeader(table, "Materiál — prirážka na odpad");
         AddNote(table,
@@ -78,12 +83,35 @@ public class PricingSettingsForm : AppForm
             "Cena = UVN + prirážka\n" +
             "Príklad: pri 8 % je z UVN 100,00 cena 108,00.");
 
+        AddHeader(table, "Cena II — druhý spôsob výpočtu");
+        AddNote(table,
+            "Cena II = UVN II + doprava + platba v hotovosti (obe v percentách z UVN II). " +
+            "Prirážka k UVN sa do nej nepočíta.");
+        AddRow(table, "Koeficient práce:", _laborII,
+            "Kde sa použije: súčet nákladov na prácu (réžiu) vo výpočte Ceny II.\n" +
+            "Na materiál ani na bežnú cenu výrobku vplyv nemá.\n\n" +
+            "Práca v Cene II = súčet práce + percento\n" +
+            "Príklad: pri 20 % sa z práce 10,00 stane 12,00.\n" +
+            "0 % prácu nemení, záporné percento ju zníži.");
+        AddRow(table, "Doprava:", _transportII,
+            "Kde sa použije: pripočíta sa k Cene II každého výrobku.\n\n" +
+            "UVN II = materiál + práca zvýšená o koeficient práce\n" +
+            "Doprava = UVN II × percento\n" +
+            "Počíta sa z UVN II samostatne, nie z ceny zvýšenej o platbu v hotovosti.\n" +
+            "Príklad: pri 5 % je z UVN II 100,00 doprava 5,00.");
+        AddRow(table, "Platba v hotovosti:", _cashII,
+            "Kde sa použije: pripočíta sa k Cene II každého výrobku.\n\n" +
+            "Platba v hotovosti = UVN II × percento\n" +
+            "Počíta sa z UVN II samostatne, nie z ceny zvýšenej o dopravu.\n" +
+            "Záporná hodnota cenu zníži (zľava).\n" +
+            "Príklad: pri 2 % a doprave 5 % je z UVN II 100,00 Cena II 107,00.");
+
         AddHeader(table, "Zaokrúhľovanie");
         AddNote(table,
-            "Zaokrúhľuje sa náklad každého riadku zloženia, UVN aj výsledná cena. " +
+            "Zaokrúhľuje sa náklad každého riadku zloženia, UVN aj obe výsledné ceny. " +
             "Bez zaokrúhľovania sa počíta s plnou presnosťou.");
         const string roundingHelp =
-            "Kde sa použije: náklad každého riadku zloženia, UVN a cena výrobku.\n\n" +
+            "Kde sa použije: náklad každého riadku zloženia, UVN, cena výrobku a Cena II.\n\n" +
             "Polovice sa zaokrúhľujú od nuly.\n" +
             "Príklad: pri 3 miestach sa z 1,2345 stane 1,235.\n" +
             "Po vypnutí sa nezaokrúhľuje nič.";
@@ -136,6 +164,7 @@ public class PricingSettingsForm : AppForm
         DecimalPlaces = 2,
         Minimum = -99.99m,
         Maximum = 999.99m,
+        Increment = 1,
         Width = 80,
         TextAlign = HorizontalAlignment.Right,
         Anchor = AnchorStyles.Left,
@@ -317,6 +346,11 @@ public class PricingSettingsForm : AppForm
 
     private static decimal ToCoefficient(NumericUpDown input) => 1 + input.Value / 100;
 
+    /// <summary>Doprava a platba v hotovosti Ceny II: v DB podiel z UVN II (0,05), v okne percentá (5).</summary>
+    private static decimal ShareToPercent(decimal share) => Math.Clamp(share * 100, -99.99m, 999.99m);
+
+    private static decimal ToShare(NumericUpDown input) => input.Value / 100;
+
     private void Show(PricingSettings s)
     {
         _areaManual.Value = ToPercent(s.AreaMaterialManual);
@@ -324,6 +358,9 @@ public class PricingSettingsForm : AppForm
         _piece.Value = ToPercent(s.PieceMaterial);
         _marginManual.Value = ToPercent(s.MarginManual);
         _marginAutomatic.Value = ToPercent(s.MarginAutomatic);
+        _laborII.Value = ToPercent(s.PriceIILaborCoefficient);
+        _transportII.Value = ShareToPercent(s.PriceIITransport);
+        _cashII.Value = ShareToPercent(s.PriceIICashPayment);
         _chkRound.Checked = s.RoundingDecimals.HasValue;
         _roundDecimals.Value = Math.Clamp(s.RoundingDecimals ?? 3, 0, 6);
         _roundDecimals.Enabled = _chkRound.Checked;
@@ -336,6 +373,9 @@ public class PricingSettingsForm : AppForm
         s.PieceMaterial = ToCoefficient(_piece);
         s.MarginManual = ToCoefficient(_marginManual);
         s.MarginAutomatic = ToCoefficient(_marginAutomatic);
+        s.PriceIILaborCoefficient = ToCoefficient(_laborII);
+        s.PriceIITransport = ToShare(_transportII);
+        s.PriceIICashPayment = ToShare(_cashII);
         s.RoundingDecimals = _chkRound.Checked ? (int)_roundDecimals.Value : null;
     }
 
@@ -348,6 +388,9 @@ public class PricingSettingsForm : AppForm
             || edited.PieceMaterial != _original.PieceMaterial
             || edited.MarginManual != _original.MarginManual
             || edited.MarginAutomatic != _original.MarginAutomatic
+            || edited.PriceIILaborCoefficient != _original.PriceIILaborCoefficient
+            || edited.PriceIITransport != _original.PriceIITransport
+            || edited.PriceIICashPayment != _original.PriceIICashPayment
             || edited.RoundingDecimals != _original.RoundingDecimals;
     }
 

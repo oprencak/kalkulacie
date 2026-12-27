@@ -64,6 +64,9 @@ public class KalkulacieDbContext : DbContext
             e.Property(s => s.PieceMaterial).HasColumnType("TEXT");
             e.Property(s => s.MarginManual).HasColumnType("TEXT");
             e.Property(s => s.MarginAutomatic).HasColumnType("TEXT");
+            e.Property(s => s.PriceIILaborCoefficient).HasColumnType("TEXT");
+            e.Property(s => s.PriceIITransport).HasColumnType("TEXT");
+            e.Property(s => s.PriceIICashPayment).HasColumnType("TEXT");
 
             // Jediný riadok s hodnotami z pôvodného FoxPro
             e.HasData(new PricingSettings());

@@ -60,7 +60,7 @@ internal static class CalculationEditions
     public static void Save(CalculationEdition edition)
     {
         var name = edition.Name.Trim();
-        if (name.Length == 0) throw new InvalidOperationException("Zadajte názov kalkulácie.");
+        if (name.Length == 0) throw new InvalidOperationException("Zadajte názov zostavy.");
 
         using var db = AppDb.CreateContext();
         var saved = edition.Id == 0 ? new CalculationEdition() : db.CalculationEditions.Include(x => x.Products)
@@ -110,7 +110,7 @@ internal static class CalculationEditions
         edition.Name = saved.Name;
     }
 
-    /// <summary>Uloží len výber stĺpcov — bez zmeny revízie, aby otvorená kalkulácia ostala platná.</summary>
+    /// <summary>Uloží len výber stĺpcov — bez zmeny revízie, aby otvorená zostava ostala platná.</summary>
     public static void SaveHiddenColumns(CalculationEdition edition)
     {
         using var db = AppDb.CreateContext();
@@ -126,5 +126,5 @@ internal static class CalculationEditions
     }
 
     private static InvalidOperationException ChangedEdition() =>
-        new("Kalkulácia bola medzitým zmenená alebo zmazaná. Otvorte ju znova zo zoznamu.");
+        new("Zostava bola medzitým zmenená alebo zmazaná. Otvorte ju znova zo zoznamu.");
 }

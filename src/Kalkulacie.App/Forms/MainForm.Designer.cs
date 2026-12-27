@@ -16,7 +16,7 @@ partial class MainForm
         this.components = new System.ComponentModel.Container();
         this.pnlHeader = new Panel();
         this.lblSection1 = new Label();
-        this.btnKalkulacie = new NavButton();
+        this.btnPriceList = new NavButton();
         this.btnEditions = new NavButton();
         this.btnProducts = new NavButton();
         this.lblSection2 = new Label();
@@ -42,22 +42,22 @@ partial class MainForm
 
         this.lblSection1.Location = new Point(x, row);
         this.lblSection1.Size = new Size(w, 18);
-        this.lblSection1.Text = "KALKULÁCIE";
+        this.lblSection1.Text = "ZOSTAVY A VÝROBKY";
         this.lblSection1.Font = new Font("Segoe UI Semibold", 8F);
         this.lblSection1.ForeColor = Theme.TextMuted;
         row += 22;
 
-        this.btnKalkulacie.Location = new Point(x, row);
-        this.btnKalkulacie.Size = new Size(w, h);
-        this.btnKalkulacie.Text = "Kalkulácie";
-        this.btnKalkulacie.Description = "Aktuálny cenník — tlač, náhľad, export";
-        this.btnKalkulacie.Glyph = "";
-        this.btnKalkulacie.Click += new EventHandler(this.btnKalkulacie_Click);
+        this.btnPriceList.Location = new Point(x, row);
+        this.btnPriceList.Size = new Size(w, h);
+        this.btnPriceList.Text = "Tlačové zostavy";
+        this.btnPriceList.Description = "Aktuálny cenník — tlač, náhľad, export";
+        this.btnPriceList.Glyph = "\uE749";
+        this.btnPriceList.Click += new EventHandler(this.btnPriceList_Click);
         row += gap;
 
         this.btnEditions.Location = new Point(x, row);
         this.btnEditions.Size = new Size(w, h);
-        this.btnEditions.Text = "Uložené kalkulácie";
+        this.btnEditions.Text = "Uložené zostavy";
         this.btnEditions.Description = "Cenníky uchované k určitému dátumu";
         this.btnEditions.Glyph = "";
         this.btnEditions.Click += new EventHandler(this.btnEditions_Click);
@@ -138,7 +138,7 @@ partial class MainForm
         this.ClientSize = new Size(width, row + 16);
         this.Controls.Add(this.pnlHeader);
         this.Controls.Add(this.lblSection1);
-        this.Controls.Add(this.btnKalkulacie);
+        this.Controls.Add(this.btnPriceList);
         this.Controls.Add(this.btnEditions);
         this.Controls.Add(this.btnProducts);
         this.Controls.Add(this.lblSection2);
@@ -158,7 +158,7 @@ partial class MainForm
 
     private Panel pnlHeader;
     private Label lblSection1;
-    private NavButton btnKalkulacie;
+    private NavButton btnPriceList;
     private NavButton btnEditions;
     private NavButton btnProducts;
     private Label lblSection2;

@@ -29,7 +29,8 @@ public sealed record SavedCalculation(
         return new SavedCalculation(
             product.Mode, calculatedAtUtc, PriceCalculator.Calculate(product, settings),
             new SavedPricingSettings(settings.AreaMaterialManual, settings.AreaMaterialAutomatic,
-                settings.PieceMaterial, settings.MarginManual, settings.MarginAutomatic, settings.RoundingDecimals),
+                settings.PieceMaterial, settings.MarginManual, settings.MarginAutomatic, settings.RoundingDecimals,
+                settings.PriceIILaborCoefficient, settings.PriceIITransport, settings.PriceIICashPayment),
             rows, PriceWarnings.ForProduct(product).ToArray());
     }
 }
@@ -38,6 +39,10 @@ public sealed record SavedCalculationRow(
     int Position, RowType Type, string? Name, string? Unit, decimal Quantity,
     decimal? DimensionA, decimal? DimensionB, decimal? InputPrice, decimal Cost);
 
+/// <param name="PriceIILaborCoefficient">Null v kalkuláciách uložených skôr, než Cena II pribudla.</param>
+/// <param name="PriceIITransport">Podiel z UVN II (0,05 = 5 %); null ako pri koeficiente práce.</param>
+/// <param name="PriceIICashPayment">Podiel z UVN II; null ako pri koeficiente práce.</param>
 public sealed record SavedPricingSettings(
     decimal AreaMaterialManual, decimal AreaMaterialAutomatic, decimal PieceMaterial,
-    decimal MarginManual, decimal MarginAutomatic, int? RoundingDecimals);
+    decimal MarginManual, decimal MarginAutomatic, int? RoundingDecimals,
+    decimal? PriceIILaborCoefficient = null, decimal? PriceIITransport = null, decimal? PriceIICashPayment = null);

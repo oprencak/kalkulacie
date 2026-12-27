@@ -19,7 +19,6 @@ partial class PriceListForm
         this.btnPrint = new Button();
         this.btnExport = new Button();
         this.btnColumns = new Button();
-        this.rdAll = new RadioButton();
         this.rdManual = new RadioButton();
         this.rdAutomatic = new RadioButton();
         this.lblSearch = new Label();
@@ -31,44 +30,38 @@ partial class PriceListForm
         ((System.ComponentModel.ISupportInitialize)(this.numDecimals)).BeginInit();
         this.SuspendLayout();
 
-        // rdAll
-        this.rdAll.Location = new Point(12, 14);
-        this.rdAll.Size = new Size(70, 23);
-        this.rdAll.Text = "Všetky";
-        this.rdAll.Checked = true;
-        this.rdAll.CheckedChanged += new EventHandler(this.rdFilter_CheckedChanged);
-
         // rdManual
-        this.rdManual.Location = new Point(88, 14);
+        this.rdManual.Location = new Point(12, 14);
         this.rdManual.Size = new Size(70, 23);
         this.rdManual.Text = "Ručné";
+        this.rdManual.Checked = true;
         this.rdManual.CheckedChanged += new EventHandler(this.rdFilter_CheckedChanged);
 
         // rdAutomatic
-        this.rdAutomatic.Location = new Point(164, 14);
+        this.rdAutomatic.Location = new Point(88, 14);
         this.rdAutomatic.Size = new Size(80, 23);
         this.rdAutomatic.Text = "Automat";
         this.rdAutomatic.CheckedChanged += new EventHandler(this.rdFilter_CheckedChanged);
 
         // lblSearch
-        this.lblSearch.Location = new Point(270, 14);
+        this.lblSearch.Location = new Point(194, 14);
         this.lblSearch.Size = new Size(55, 23);
         this.lblSearch.Text = "Hľadať:";
         this.lblSearch.TextAlign = ContentAlignment.MiddleLeft;
 
         // txtSearch
-        this.txtSearch.Location = new Point(328, 14);
+        this.txtSearch.Location = new Point(252, 14);
         this.txtSearch.Size = new Size(250, 23);
         this.txtSearch.TextChanged += new EventHandler(this.txtSearch_TextChanged);
 
         // lblDecimals
-        this.lblDecimals.Location = new Point(604, 14);
+        this.lblDecimals.Location = new Point(528, 14);
         this.lblDecimals.Size = new Size(110, 23);
         this.lblDecimals.Text = "Desatinné miesta:";
         this.lblDecimals.TextAlign = ContentAlignment.MiddleLeft;
 
         // numDecimals
-        this.numDecimals.Location = new Point(716, 14);
+        this.numDecimals.Location = new Point(640, 14);
         this.numDecimals.Size = new Size(48, 23);
         this.numDecimals.Minimum = 2;
         this.numDecimals.Maximum = 4;
@@ -77,14 +70,14 @@ partial class PriceListForm
 
         // lblCount
         this.lblCount.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-        this.lblCount.Location = new Point(822, 546);
+        this.lblCount.Location = new Point(1018, 546);
         this.lblCount.Size = new Size(150, 30);
         this.lblCount.TextAlign = ContentAlignment.MiddleRight;
 
         // grid
         this.grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         this.grid.Location = new Point(12, 44);
-        this.grid.Size = new Size(960, 488);
+        this.grid.Size = new Size(1156, 488);
         this.grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         this.grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         this.grid.ReadOnly = true;
@@ -128,8 +121,7 @@ partial class PriceListForm
         // PriceListForm
         this.AutoScaleDimensions = new SizeF(7F, 15F);
         this.AutoScaleMode = AutoScaleMode.Font;
-        this.ClientSize = new Size(984, 590);
-        this.Controls.Add(this.rdAll);
+        this.ClientSize = new Size(1180, 590);
         this.Controls.Add(this.rdManual);
         this.Controls.Add(this.rdAutomatic);
         this.Controls.Add(this.lblSearch);
@@ -146,7 +138,7 @@ partial class PriceListForm
         this.MinimumSize = new Size(800, 400);
         this.Name = "PriceListForm";
         this.StartPosition = FormStartPosition.CenterParent;
-        this.Text = "Kalkulácie";
+        this.Text = "Tlačové zostavy";
         ((System.ComponentModel.ISupportInitialize)(this.grid)).EndInit();
         ((System.ComponentModel.ISupportInitialize)(this.numDecimals)).EndInit();
         this.ResumeLayout(false);
@@ -159,7 +151,6 @@ partial class PriceListForm
     private Button btnPrint;
     private Button btnExport;
     private Button btnColumns;
-    private RadioButton rdAll;
     private RadioButton rdManual;
     private RadioButton rdAutomatic;
     private Label lblSearch;

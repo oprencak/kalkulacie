@@ -32,7 +32,7 @@ skript hlási úspech aj vtedy, keď okno vyzerá zle.
 
 ## Hlavné menu
 
-`Kalkulácie` (cenník) · `Uložené kalkulácie` · `Výrobky` · `Materiály` · `Réžia / Práca` · `Koeficienty` ·
+`Tlačové zostavy` (cenník) · `Uložené zostavy` · `Výrobky` · `Materiály` · `Réžia / Práca` · `Koeficienty` ·
 `Zmeniť databázu…`. Tlačidlá ďalších okien zistíš cez `-Zoznam`.
 
 ## Obmedzenia
@@ -44,6 +44,9 @@ skript hlási úspech aj vtedy, keď okno vyzerá zle.
   sa dajú stlačiť ďalším krokom v `-Klik`.
 - Kroky menia `Test.db` (napr. `Vymazať` + `Áno`). Pred snímkami do dokumentácie použi `-CisteData`.
 - Kontrola aktualizácií v Debug builde nebeží, panel „Nová verzia“ sa takto neukáže.
+- Snímka má mierku obrazovky. Pri inej než 100 % vyjdú okná väčšie a obrázky do README by sa zmenili;
+  vtedy pred spustením nastav `$env:__COMPAT_LAYER = 'DpiUnaware'` — okno sa vykreslí pri 100 % do ľavého
+  horného rohu snímky a zvyšok (vrátane čierneho okraja vpravo a dole) treba orezať.
 
 ## Obrázky v README
 
@@ -52,13 +55,14 @@ Rozmery nechaj také, aké vyjdú — README na ne počíta (`hlavne-menu.png` m
 ```powershell
 & $s -CisteData -Vystup docs\hlavne-menu.png
 & $s -BezBuildu -Klik 'Výrobky','Otvoriť' -Vystup docs\detail-vyrobku.png
-& $s -BezBuildu -Klik 'Kalkulácie' -Vystup docs\cennik.png
-& $s -BezBuildu -Klik 'Uložené kalkulácie' -Vystup docs\ulozene-kalkulacie.png
+& $s -BezBuildu -Klik 'Tlačové zostavy' -Vystup docs\tlacove-zostavy.png
+& $s -BezBuildu -Klik 'Uložené zostavy' -Vystup docs\ulozene-zostavy.png
 & $s -BezBuildu -Klik 'Koeficienty' -Vystup docs\koeficienty.png
 ```
 
 Každý obrázok si pred commitom pozri a porovnaj s pôvodným (`git diff --stat docs`): ak sa okno nezmenilo,
-súbor nevymieňaj.
+súbor nevymieňaj. Pri hlavnom menu skontroluj riadok „Verzia“ v hlavičke — okno sa tesne po štarte ešte
+prekresľuje a snímka ho občas zachytí bez neho; vtedy ju zopakuj.
 
 ## Bez snímky
 

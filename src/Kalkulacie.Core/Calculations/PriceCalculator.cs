@@ -6,6 +6,7 @@ namespace Kalkulacie.Core.Calculations;
 /// <summary>
 /// Cenové vzorce z FoxPro KALK.PRG. Koeficienty a zaokrúhľovanie prichádzajú z <see cref="PricingSettings"/>;
 /// zaokrúhľuje sa každý riadok zloženia aj každá výsledná cena (ako v origináli).
+/// Cena II (<see cref="CalculatePriceII"/>) je doplnená navyše, v origináli nebola.
 /// </summary>
 public static class PriceCalculator
 {
@@ -60,14 +61,44 @@ public static class PriceCalculator
             MaterialTotal: materialTotal,
             OperationTotal: operationTotal,
             Uvn: uvn,
-            BasePrice: basePrice
+            BasePrice: basePrice,
+            PriceII: CalculatePriceII(materialTotal, operationTotal, settings)
         );
+    }
+
+    /// <summary>
+    /// Cena II — druhý spôsob výpočtu ceny (nie je z FoxPro): materiál + práca × koeficient (= UVN II)
+    /// + doprava + platba v hotovosti. Doprava aj platba v hotovosti sú percentá z UVN II, každé počítané
+    /// samostatne (nie jedno z druhého). Prirážka k UVN sa na Cenu II nevzťahuje.
+    /// </summary>
+    public static PriceIISummary CalculatePriceII(decimal materialTotal, decimal operationTotal, PricingSettings settings)
+    {
+        decimal labor = settings.Round(operationTotal * settings.PriceIILaborCoefficient);
+        decimal uvn = settings.Round(materialTotal + labor);
+        decimal transport = settings.Round(uvn * settings.PriceIITransport);
+        decimal cashPayment = settings.Round(uvn * settings.PriceIICashPayment);
+        decimal price = settings.Round(uvn + transport + cashPayment);
+        return new PriceIISummary(labor, uvn, transport, cashPayment, price);
     }
 }
 
+/// <param name="PriceII">Null len v kalkuláciách uložených skôr, než Cena II pribudla.</param>
 public record PriceSummary(
     decimal MaterialTotal,
     decimal OperationTotal,
     decimal Uvn,
-    decimal BasePrice
+    decimal BasePrice,
+    PriceIISummary? PriceII = null
+);
+
+/// <summary>
+/// Rozpis Ceny II: práca po vynásobení koeficientom, UVN II (materiál + táto práca), sumy dopravy a platby
+/// v hotovosti (každá ako percento z UVN II) a výsledná cena.
+/// </summary>
+public record PriceIISummary(
+    decimal Labor,
+    decimal Uvn,
+    decimal Transport,
+    decimal CashPayment,
+    decimal Price
 );

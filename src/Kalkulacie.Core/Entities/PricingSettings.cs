@@ -25,6 +25,18 @@ public class PricingSettings
     /// <summary>Cena = UVN × koef, strojová výroba.</summary>
     public decimal MarginAutomatic { get; set; } = 1.08m;
 
+    /// <summary>Cena II: koeficient, ktorým sa násobí súčet práce (1 = bez zmeny).</summary>
+    public decimal PriceIILaborCoefficient { get; set; } = 1m;
+
+    /// <summary>
+    /// Cena II: doprava ako podiel z UVN II (0,05 = 5 %). Na rozdiel od prirážok vyššie to nie je násobok
+    /// (1,05) — suma dopravy sa ráta samostatne a 0 znamená bez dopravy.
+    /// </summary>
+    public decimal PriceIITransport { get; set; }
+
+    /// <summary>Cena II: platba v hotovosti ako podiel z UVN II (0,02 = 2 %; záporný = zľava).</summary>
+    public decimal PriceIICashPayment { get; set; }
+
     /// <summary>
     /// Počet desatinných miest, na ktoré sa zaokrúhľuje každý riadok zloženia aj každá výsledná cena
     /// (FoxPro: 3). Null = nezaokrúhľovať.

@@ -66,11 +66,56 @@ public partial class ProductsForm : AppForm
 
     private void btnAdd_Click(object sender, EventArgs e)
     {
-        var mode = rdAutomatic.Checked ? CalculationMode.Automatic : CalculationMode.Manual;
-        var product = new Product { Name = "Nový výrobok", Mode = mode };
+        // Typ sa po vytvorení už zmeniť nedá: berie sa z filtra, pri „Všetky“ sa naň okno opýta
+        var mode = rdManual.Checked ? CalculationMode.Manual
+            : rdAutomatic.Checked ? CalculationMode.Automatic
+            : AskMode();
+        if (mode is null) return;
+
+        var product = new Product { Name = "Nový výrobok", Mode = mode.Value };
         _db.Products.Add(product);
         _db.SaveChanges();
         OpenDetail(product.Id);
+    }
+
+    /// <summary>Otázka na typ nového výrobku; null = zrušené.</summary>
+    private CalculationMode? AskMode()
+    {
+        using var dlg = new AppForm
+        {
+            Text = "Nový výrobok",
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            ShowInTaskbar = false,
+            MinimizeBox = false,
+            MaximizeBox = false,
+            ClientSize = new Size(392, 104),
+        };
+        var label = new Label
+        {
+            Text = "Typ výroby nového výrobku (neskôr sa už nedá zmeniť):",
+            Location = new Point(12, 16), AutoSize = true,
+        };
+        var manual = new Button
+        {
+            Text = "Ručná výroba", Location = new Point(12, 56), Size = new Size(124, 32), DialogResult = DialogResult.Yes,
+        };
+        var automatic = new Button
+        {
+            Text = "Strojová výroba", Location = new Point(142, 56), Size = new Size(124, 32), DialogResult = DialogResult.No,
+        };
+        var cancel = new Button
+        {
+            Text = "Zrušiť", Location = new Point(284, 56), Size = new Size(96, 32), DialogResult = DialogResult.Cancel,
+        };
+        dlg.CancelButton = cancel;
+        dlg.Controls.AddRange([label, manual, automatic, cancel]);
+        return dlg.ShowDialog(this) switch
+        {
+            DialogResult.Yes => CalculationMode.Manual,
+            DialogResult.No => CalculationMode.Automatic,
+            _ => null,
+        };
     }
 
     private void btnDetail_Click(object sender, EventArgs e)
