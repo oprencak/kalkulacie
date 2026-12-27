@@ -17,7 +17,7 @@ Je to prepis pôvodnej FoxPro aplikácie, ktorá bola v prevádzke od roku 1997,
 Cenové vzorce sú prevzaté z originálu.
 
 <p align="center">
-  <img src="docs/hlavne-menu.png" width="362" alt="Hlavné menu">
+  <img src="docs/hlavne-menu.png" width="750" alt="Hlavné menu">
 </p>
 
 ## Obsah
@@ -42,6 +42,7 @@ Cenové vzorce sú prevzaté z originálu.
 - **Uložené zostavy** — cenník uchovaný k určitému dátumu, ktorý sa nezmení, keď sa neskôr zmenia ceny
 - **Koeficienty** — prirážky, percentá Ceny II a zaokrúhľovanie cenových vzorcov, nastaviteľné bez zásahu do programu
 - **Viac databáz** — napríklad ostrá a skúšobná; výber pri štarte
+- **Zväčšenie** — písmo aj okná celého programu sa dajú zväčšiť až na 200 %
 - **Automatické zálohy** a **aktualizácia** jedným kliknutím
 
 ## Inštalácia
@@ -126,6 +127,16 @@ nápoveda (ikona ⓘ alebo F1).
 
 ![Nastavenie koeficientov](docs/koeficienty.png)
 
+### Zväčšenie
+
+Ak je písmo malé, v hlavnom menu vpravo dole nastavte **Zväčšenie** (100 až 200 %). Zväčší sa písmo aj
+okná celého programu; hlavné menu sa prestaví hneď, ostatné okná sa otvoria už zväčšené. V hlavnom menu
+fungujú aj klávesy **Ctrl +** a **Ctrl −** (o stupeň viac alebo menej) a **Ctrl 0** (späť na 100 %).
+
+Nastavenie sa pamätá v súbore `data\zvacsenie.txt`. Okno, ktoré by sa pri zväčšení nezmestilo na obrazovku,
+sa zmenší na jej veľkosť; ak sa nezmestí ani hlavné menu, program zväčšenie sám zníži. Systémové hlášky
+(otázky, upozornenia) a dialógy tlače kreslí Windows, tie sa nezväčšujú.
+
 ### Hľadanie a klávesnica
 
 Hľadanie vo všetkých zoznamoch nerozlišuje veľké a malé písmená ani diakritiku — `ziarovka` nájde `Žiarovka`.
@@ -179,6 +190,8 @@ data\
 ```
 
 - Všetky dáta sú v priečinku `data\` vedľa exe. Preniesť program na iný počítač znamená skopírovať exe a `data\`.
+  Popri databázach sú v ňom dva malé súbory s nastavením: `posledna-db.txt` (naposledy otvorená databáza)
+  a `zvacsenie.txt` (zväčšenie rozhrania).
 - Pri každom otvorení databázy sa vytvorí záloha do `data\zalohy\` — len ak sa databáza od poslednej zálohy
   zmenila. Uchováva sa posledných 10 záloh na databázu.
 - **Obnova zo zálohy:** zatvorte program, súbor zo `zalohy\` skopírujte do `data\` a premenujte ho na
@@ -187,7 +200,7 @@ data\
 
 ## Aktualizácia
 
-Program pri štarte skontroluje, či na GitHube nie je novšia verzia. Ak áno, v hlavnom menu sa zobrazí
+Program pri štarte skontroluje, či na GitHube nie je novšia verzia. Ak áno, v hlavičke hlavného menu sa zobrazí
 panel s tlačidlom **Aktualizovať** — program si novú verziu stiahne, overí jej kontrolný súčet (SHA-256)
 a reštartuje sa. Bez internetu sa nič nestane, program funguje ďalej.
 

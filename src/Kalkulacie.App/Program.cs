@@ -13,6 +13,7 @@ static class Program
         Application.ThreadException += OnThreadException;
 
         ApplicationConfiguration.Initialize();
+        UiZoom.Load(); // skôr než vznikne prvé okno — zväčšuje sa už úvodná obrazovka
 
         // Úvodná obrazovka čo najskôr — otvorenie DB (záloha, migrácie) a prvé okno chvíľu trvajú
         using var splash = new SplashForm();
@@ -42,13 +43,39 @@ static class Program
         if (testData) TestData.SeedIfEmpty();
 #endif
 
-        var mainForm = new MainForm();
-        mainForm.Shown += (_, _) =>
+        _afterStart = () =>
         {
             splash.Close();
             Updater.CleanupAfterSuccessfulStart(restartAfterUpdate);
         };
-        Application.Run(mainForm);
+        using var context = new ApplicationContext();
+        OpenMainForm(context, replaced: null);
+        Application.Run(context);
+    }
+
+    /// <summary>
+    /// Čo treba spraviť po zobrazení hlavného menu pri štarte (zavrieť úvodnú obrazovku). Spustí to prvé okno,
+    /// ktoré sa naozaj zobrazí — hlavné menu, ktoré sa na obrazovku nezmestí, sa nahradí menším ešte predtým.
+    /// </summary>
+    private static Action? _afterStart;
+
+    /// <summary>
+    /// Otvorí hlavné menu. Po zmene zväčšenia sa postaví nanovo (okná sa stavajú pre aktuálne zväčšenie)
+    /// a nahradí pôvodné — program pritom beží ďalej, lebo hlavným oknom je už nové.
+    /// </summary>
+    private static void OpenMainForm(ApplicationContext context, MainForm? replaced)
+    {
+        var form = new MainForm(replaced);
+        form.Shown += (_, _) =>
+        {
+            var afterStart = _afterStart;
+            _afterStart = null;
+            afterStart?.Invoke();
+        };
+        form.ZoomChanged += (_, _) => OpenMainForm(context, form);
+        context.MainForm = form;
+        form.Show();
+        replaced?.Close();
     }
 
     /// <summary>

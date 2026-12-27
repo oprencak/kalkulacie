@@ -11,9 +11,10 @@ namespace Kalkulacie.App.Forms;
 /// </summary>
 internal sealed class CoefficientsPanel : Control, ICustomPainted
 {
-    private static readonly Font TitleFont = new("Segoe UI Semibold", 9F);
-    private static readonly Font LabelFont = new("Segoe UI", 8.25F);
-    private static readonly Font ValueFont = new("Segoe UI Semibold", 12F);
+    // Písma sa pýtajú pri každom kreslení — zväčšenie rozhrania sa môže zmeniť za behu
+    private static Font TitleFont => Theme.ScaledFont("Segoe UI Semibold", 9F);
+    private static Font LabelFont => Theme.ScaledFont("Segoe UI", 8.25F);
+    private static Font ValueFont => Theme.ScaledFont("Segoe UI Semibold", 12F);
 
     private const TextFormatFlags TextFlags = TextFormatFlags.Left | TextFormatFlags.SingleLine |
         TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
@@ -21,7 +22,7 @@ internal sealed class CoefficientsPanel : Control, ICustomPainted
     private sealed record Tile(string Label, string Value);
 
     /// <summary>Výška, ktorú karta práve potrebuje: jeden rad dlaždíc, s Cenou II dva.</summary>
-    public int PreferredHeight => _priceIITiles.Count > 0 ? 112 : 70;
+    public int PreferredHeight => UiZoom.Px(_priceIITiles.Count > 0 ? 112 : 70);
 
     private string _subtitle = "";
     private List<Tile> _tiles = [];
@@ -97,7 +98,7 @@ internal sealed class CoefficientsPanel : Control, ICustomPainted
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Theme.BackgroundOf(Parent));
 
-        float scale = DeviceDpi / 96f;
+        float scale = Theme.Scale(this);
         int S(float value) => (int)Math.Round(value * scale);
 
         var rect = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);

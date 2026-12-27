@@ -26,6 +26,9 @@ param(
     [switch]$BezBuildu,
     # Začať s čistou Test.db (zmaže ju, aplikácia ju znova naplní vzorovými dátami).
     [switch]$CisteData,
+    # Zväčšenie rozhrania v percentách (100, 110, 125, 150, 175, 200), s ktorým sa aplikácia spustí.
+    # Po skončení sa vráti pôvodné nastavenie. Bez prepínača platí to, čo je uložené v data\zvacsenie.txt.
+    [int]$Zvacsenie = 0,
     # Aplikáciu po skončení nezatvárať.
     [switch]$Nechaj
 )
@@ -174,6 +177,14 @@ if ($CisteData) {
     foreach ($suffix in '', '-wal', '-shm') { Remove-Item "$testDb$suffix" -ErrorAction SilentlyContinue }
 }
 
+# Zväčšenie si aplikácia číta z data\zvacsenie.txt (UiZoom) — na čas snímky ho prepísať a potom vrátiť
+$zoomFile = Join-Path (Split-Path $exe) 'data\zvacsenie.txt'
+$savedZoom = if (Test-Path $zoomFile) { Get-Content $zoomFile -Raw } else { $null }
+if ($Zvacsenie -gt 0) {
+    New-Item -ItemType Directory -Force (Split-Path $zoomFile) | Out-Null
+    Set-Content $zoomFile "$Zvacsenie" -NoNewline
+}
+
 $process = Start-Process $exe -ArgumentList '--test-data' -PassThru
 $failed = $false
 try {
@@ -225,6 +236,10 @@ finally {
             $process.WaitForExit(700) | Out-Null
         }
         if (-not $process.HasExited) { $process.Kill() }
+    }
+    if ($Zvacsenie -gt 0) {
+        if ($null -eq $savedZoom) { Remove-Item $zoomFile -ErrorAction SilentlyContinue }
+        else { Set-Content $zoomFile $savedZoom -NoNewline }
     }
 }
 if ($failed) { exit 1 }

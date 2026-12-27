@@ -24,7 +24,7 @@ internal sealed class EditionProductPickerForm : AppForm
     {
         _catalog = CalculationEditions.Catalog().Where(p => !existingIds.Contains(p.Id)).ToList();
         Text = "Pridať výrobky";
-        ClientSize = new Size(610, 445);
+        ClientSize = new Size(720, 440);
         MinimumSize = new Size(550, 330);
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;

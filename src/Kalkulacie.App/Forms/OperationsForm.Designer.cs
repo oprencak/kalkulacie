@@ -31,41 +31,41 @@ partial class OperationsForm
 
         // txtSearch
         this.txtSearch.Location = new Point(70, 12);
-        this.txtSearch.Size = new Size(250, 23);
+        this.txtSearch.Size = new Size(300, 23);
         this.txtSearch.TextChanged += new EventHandler(this.txtSearch_TextChanged);
 
         // grid
         this.grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         this.grid.Location = new Point(12, 44);
-        this.grid.Size = new Size(560, 348);
+        this.grid.Size = new Size(736, 370);
         this.grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         this.grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         this.grid.AllowUserToAddRows = false;
 
         // btnAdd
         this.btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnAdd.Location = new Point(12, 405);
+        this.btnAdd.Location = new Point(12, 427);
         this.btnAdd.Size = new Size(100, 30);
         this.btnAdd.Text = "Pridať";
         this.btnAdd.Click += new EventHandler(this.btnAdd_Click);
 
         // btnDelete
         this.btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnDelete.Location = new Point(120, 405);
+        this.btnDelete.Location = new Point(120, 427);
         this.btnDelete.Size = new Size(100, 30);
         this.btnDelete.Text = "Vymazať";
         this.btnDelete.Click += new EventHandler(this.btnDelete_Click);
 
         // btnUsage
         this.btnUsage.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnUsage.Location = new Point(228, 405);
+        this.btnUsage.Location = new Point(228, 427);
         this.btnUsage.Size = new Size(130, 30);
         this.btnUsage.Text = "Kde sa používa";
         this.btnUsage.Click += new EventHandler(this.btnUsage_Click);
 
         // btnSave
         this.btnSave.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-        this.btnSave.Location = new Point(472, 405);
+        this.btnSave.Location = new Point(648, 427);
         this.btnSave.Size = new Size(100, 30);
         this.btnSave.Text = "Uložiť";
         this.btnSave.Click += new EventHandler(this.btnSave_Click);
@@ -73,7 +73,7 @@ partial class OperationsForm
         // OperationsForm
         this.AutoScaleDimensions = new SizeF(7F, 15F);
         this.AutoScaleMode = AutoScaleMode.Font;
-        this.ClientSize = new Size(584, 448);
+        this.ClientSize = new Size(760, 470);
         this.Controls.Add(this.lblSearch);
         this.Controls.Add(this.txtSearch);
         this.Controls.Add(this.grid);

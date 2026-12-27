@@ -18,6 +18,9 @@ Pred písaním si prečítaj ten, ktorý je novému oknu najbližší.
   ponechaj v Designeri.
 - Dialóg: `StartPosition = FormStartPosition.CenterParent`, otvára sa `using var form = new …; form.ShowDialog(this);`.
 - Okno s meniteľnou veľkosťou má `MinimumSize` a rozloženie cez `Dock` / `TableLayoutPanel`, nie pevné súradnice.
+- Okno navrhuj na šírku (širšie než vyššie, približne 16:10 a viac). Keď je obsahu veľa, rozdeľ ho do
+  stĺpcov vedľa seba — vzor: `PricingSettingsForm` (dve polovice jednej tabuľky), `MaterialRowForm`
+  (zoznam vľavo, hodnoty vpravo).
 - Texty sú po slovensky s diakritikou; titulok s podrobnosťou má tvar `Čo — názov` (dlhá pomlčka).
 - Esc okno zatvorí sám (`AppForm.ProcessDialogKey`) — rovnako ako krížik, cez `OnFormClosing`. Okno, ktoré
   drží neuložené zmeny, sa preto v `OnFormClosing` musí opýtať (vzor `MaterialsForm`). Dialóg s tlačidlom
@@ -30,8 +33,14 @@ Pred písaním si prečítaj ten, ktorý je novému oknu najbližší.
 - Hlavné tlačidlo okna (plná farba) je `AcceptButton`, alebo ho označ `Theme.Primary(button)`. V okne je
   najviac jedno.
 - Písmo ostáva Segoe UI 9. Väčšie písmo nenastavuj — okná s pevnými súradnicami sú počítané naň.
+- Okno stavaj pre 100 %: súradnice, veľkosti aj `new Font(...)` píš bez ohľadu na zväčšenie rozhrania.
+  Zväčší ho `AppForm.OnLoad` (rozloženie aj písma, podľa `UiZoom`). Čo nastavuješ až po načítaní okna
+  v bodoch obrazovky, prepočítaj cez `UiZoom.Px(...)`.
 - Ovládací prvok, ktorý sa kreslí celý sám, implementuje `ICustomPainted` (pozri `NavButton`), aby ho
-  `Theme` preskočil. Rozmery pri vlastnom kreslení násob `DeviceDpi / 96f`.
+  `Theme` preskočil. Rozmery pri vlastnom kreslení násob `Theme.Scale(this)` (DPI × zväčšenie) a písmo ber
+  z `Theme.ScaledFont(...)` pri každom kreslení — nie do `static readonly` poľa, zväčšenie sa mení za behu.
+- `ToolTip` vytvor cez `Theme.Zoomed(new ToolTip…)`, ponuke (`ContextMenuStrip`) nastav
+  `Font = Theme.Zoomed(menu.Font)` — nie sú súčasťou okna, `AppForm` ich nezväčší.
 - Tabuľku plň až v `Load` (alebo neskôr) — `Theme` nastavuje výšku riadkov tesne pred ním.
 
 ## Dáta
@@ -56,6 +65,7 @@ Pred písaním si prečítaj ten, ktorý je novému oknu najbližší.
 
 ## Overenie
 
-Spusti aplikáciu v testovacom profile a okno odfoť (skill `spusti-app`). Na snímke skontroluj: nič nie je
+Spusti aplikáciu v testovacom profile a okno odfoť (skill `spusti-app`), raz bez zväčšenia a raz
+s `-Zvacsenie 150`. Na snímke skontroluj: nič nie je
 orezané, hlavné tlačidlo je jediné vyfarbené, tabuľka má slovenské hlavičky a skryté technické stĺpce (`Id`,
 navigačné vlastnosti), okno sa dá zmenšiť na `MinimumSize` bez prekrytia prvkov.

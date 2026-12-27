@@ -26,92 +26,98 @@ partial class MaterialRowForm
         this.btnOk = new Button();
         this.btnCancel = new Button();
         this.lblMaterial = new Label();
+        this.lblKind = new Label();
         ((System.ComponentModel.ISupportInitialize)(this.numA)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.numB)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.numQty)).BeginInit();
         this.SuspendLayout();
 
-        int col1 = 12, col2 = 100, w2 = 300, row = 14, step = 34;
+        // Okno je na šírku: vľavo hľadanie a zoznam materiálov, vpravo spôsob zadania a hodnoty
+        int left = 12, listWidth = 330, right = left + listWidth + 24, labelWidth = 84, inputWidth = 150;
+        int row = 12, step = 34, listHeight = 204;
 
         // lblMaterial
-        this.lblMaterial.Location = new Point(col1, row);
-        this.lblMaterial.Size = new Size(80, 23);
+        this.lblMaterial.Location = new Point(left, row);
+        this.lblMaterial.Size = new Size(listWidth, 20);
         this.lblMaterial.Text = "Materiál:";
         this.lblMaterial.TextAlign = ContentAlignment.MiddleLeft;
 
         // txtSearch — filtruje zoznam pod sebou
-        this.txtSearch.Location = new Point(col2, row);
-        this.txtSearch.Size = new Size(w2, 23);
+        this.txtSearch.Location = new Point(left, row + 24);
+        this.txtSearch.Size = new Size(listWidth, 23);
         this.txtSearch.PlaceholderText = "Hľadať...";
         this.txtSearch.TextChanged += new EventHandler(this.txtSearch_TextChanged);
         this.txtSearch.KeyDown += new KeyEventHandler(this.txtSearch_KeyDown);
-        row += 28;
 
-        this.lstMaterial.Location = new Point(col2, row);
-        this.lstMaterial.Size = new Size(w2, 154);
+        this.lstMaterial.Location = new Point(left, row + 52);
+        this.lstMaterial.Size = new Size(listWidth, listHeight);
         this.lstMaterial.IntegralHeight = false;
         this.lstMaterial.DoubleClick += new EventHandler(this.btnOk_Click);
-        row += 154 + 11;
 
-        // rdPiece / rdArea
-        this.rdPiece.Location = new Point(col2, row);
-        this.rdPiece.Size = new Size(90, 23);
+        // lblKind + rdPiece / rdArea
+        this.lblKind.Location = new Point(right, row);
+        this.lblKind.Size = new Size(labelWidth + inputWidth, 20);
+        this.lblKind.Text = "Spôsob zadania:";
+        this.lblKind.TextAlign = ContentAlignment.MiddleLeft;
+        row += 24;
+
+        this.rdPiece.Location = new Point(right, row);
+        this.rdPiece.Size = new Size(80, 23);
         this.rdPiece.Text = "Kusy";
         this.rdPiece.CheckedChanged += new EventHandler(this.rdArea_CheckedChanged);
 
-        this.rdArea.Location = new Point(col2 + 100, row);
+        this.rdArea.Location = new Point(right + labelWidth, row);
         this.rdArea.Size = new Size(90, 23);
         this.rdArea.Text = "Plocha";
         this.rdArea.CheckedChanged += new EventHandler(this.rdArea_CheckedChanged);
+        row += step + 4;
+
+        // lblQty / numQty
+        this.lblQty.Location = new Point(right, row);
+        this.lblQty.Size = new Size(labelWidth, 23);
+        this.lblQty.Text = "Množstvo:";
+        this.lblQty.TextAlign = ContentAlignment.MiddleLeft;
+
+        this.numQty.Location = new Point(right + labelWidth, row);
+        this.numQty.Size = new Size(inputWidth, 23);
+        this.numQty.DecimalPlaces = 4;
+        this.numQty.Maximum = 999999;
+        this.numQty.Minimum = 0;
+        this.numQty.Value = 1;
         row += step;
 
-        // lblA / numA
-        this.lblA.Location = new Point(col1, row);
-        this.lblA.Size = new Size(80, 23);
+        // lblA / numA — rozmery sú viditeľné len pri zadaní plochou
+        this.lblA.Location = new Point(right, row);
+        this.lblA.Size = new Size(labelWidth, 23);
         this.lblA.Text = "Rozmer A:";
         this.lblA.TextAlign = ContentAlignment.MiddleLeft;
 
-        this.numA.Location = new Point(col2, row);
-        this.numA.Size = new Size(w2, 23);
+        this.numA.Location = new Point(right + labelWidth, row);
+        this.numA.Size = new Size(inputWidth, 23);
         this.numA.DecimalPlaces = 4;
         this.numA.Maximum = 999999;
         row += step;
 
         // lblB / numB
-        this.lblB.Location = new Point(col1, row);
-        this.lblB.Size = new Size(80, 23);
+        this.lblB.Location = new Point(right, row);
+        this.lblB.Size = new Size(labelWidth, 23);
         this.lblB.Text = "Rozmer B:";
         this.lblB.TextAlign = ContentAlignment.MiddleLeft;
 
-        this.numB.Location = new Point(col2, row);
-        this.numB.Size = new Size(w2, 23);
+        this.numB.Location = new Point(right + labelWidth, row);
+        this.numB.Size = new Size(inputWidth, 23);
         this.numB.DecimalPlaces = 4;
         this.numB.Maximum = 999999;
-        row += step;
 
-        // lblQty / numQty
-        this.lblQty.Location = new Point(col1, row);
-        this.lblQty.Size = new Size(80, 23);
-        this.lblQty.Text = "Množstvo:";
-        this.lblQty.TextAlign = ContentAlignment.MiddleLeft;
-
-        this.numQty.Location = new Point(col2, row);
-        this.numQty.Size = new Size(w2, 23);
-        this.numQty.DecimalPlaces = 4;
-        this.numQty.Maximum = 999999;
-        this.numQty.Minimum = 0;
-        this.numQty.Value = 1;
-        row += step + 10;
-
-        // btnOk
-        this.btnOk.Location = new Point(col2, row);
-        this.btnOk.Size = new Size(90, 28);
+        // btnOk / btnCancel — vpravo dole, v úrovni spodku zoznamu
+        int width = right + labelWidth + inputWidth + 12, bottom = 12 + 52 + listHeight;
+        this.btnOk.Location = new Point(width - 12 - 90 - 8 - 90, bottom - 30);
+        this.btnOk.Size = new Size(90, 30);
         this.btnOk.Text = "OK";
         this.btnOk.Click += new EventHandler(this.btnOk_Click);
 
-        // btnCancel
-        this.btnCancel.Location = new Point(col2 + 100, row);
-        this.btnCancel.Size = new Size(90, 28);
+        this.btnCancel.Location = new Point(width - 12 - 90, bottom - 30);
+        this.btnCancel.Size = new Size(90, 30);
         this.btnCancel.Text = "Zrušiť";
         this.btnCancel.DialogResult = DialogResult.Cancel;
 
@@ -120,10 +126,10 @@ partial class MaterialRowForm
         this.CancelButton = this.btnCancel;
         this.AutoScaleDimensions = new SizeF(7F, 15F);
         this.AutoScaleMode = AutoScaleMode.Font;
-        this.ClientSize = new Size(420, row + 50);
+        this.ClientSize = new Size(width, bottom + 12);
         this.Controls.AddRange(new Control[] {
-            lblMaterial, txtSearch, lstMaterial, rdPiece, rdArea,
-            lblA, numA, lblB, numB, lblQty, numQty,
+            lblMaterial, txtSearch, lstMaterial, lblKind, rdPiece, rdArea,
+            lblQty, numQty, lblA, numA, lblB, numB,
             btnOk, btnCancel
         });
         this.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -142,7 +148,7 @@ partial class MaterialRowForm
     private ListBox lstMaterial;
     private RadioButton rdArea;
     private RadioButton rdPiece;
-    private Label lblA, lblB, lblQty, lblMaterial;
+    private Label lblA, lblB, lblQty, lblMaterial, lblKind;
     private NumericUpDown numA, numB, numQty;
     private Button btnOk, btnCancel;
 }

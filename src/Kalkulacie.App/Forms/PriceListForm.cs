@@ -220,6 +220,7 @@ public partial class PriceListForm : AppForm
     private void btnColumns_Click(object sender, EventArgs e)
     {
         var menu = new ContextMenuStrip { ShowCheckMargin = true, ShowImageMargin = false };
+        menu.Font = Theme.Zoomed(menu.Font); // ponuka nie je súčasťou okna — AppForm ju nezväčší
         foreach (var column in _columns.Where(c => c.Key != NameKey))
         {
             var item = new ToolStripMenuItem(column.CsvOnly ? $"{column.Header} (len v CSV)" : column.Header)

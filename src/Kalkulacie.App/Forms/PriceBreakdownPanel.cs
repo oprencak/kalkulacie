@@ -11,9 +11,10 @@ internal sealed class PriceBreakdownPanel : Control, ICustomPainted
     /// <param name="Note">Tlmená poznámka za popisom — čím sa položka násobí alebo z čoho vznikla.</param>
     internal sealed record Line(string Label, string Value, string? Note = null);
 
-    private static readonly Font LabelFont = new("Segoe UI", 9F);
-    private static readonly Font TotalLabelFont = new("Segoe UI Semibold", 9.75F);
-    private static readonly Font TotalValueFont = new("Segoe UI Semibold", 12F);
+    // Písma sa pýtajú pri každom kreslení — zväčšenie rozhrania sa môže zmeniť za behu
+    private static Font LabelFont => Theme.ScaledFont("Segoe UI", 9F);
+    private static Font TotalLabelFont => Theme.ScaledFont("Segoe UI Semibold", 9.75F);
+    private static Font TotalValueFont => Theme.ScaledFont("Segoe UI Semibold", 12F);
 
     private const TextFormatFlags LeftFlags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
         TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
@@ -49,7 +50,7 @@ internal sealed class PriceBreakdownPanel : Control, ICustomPainted
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Theme.BackgroundOf(Parent));
 
-        float scale = DeviceDpi / 96f;
+        float scale = Theme.Scale(this);
         int S(float value) => (int)Math.Round(value * scale);
 
         var card = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);

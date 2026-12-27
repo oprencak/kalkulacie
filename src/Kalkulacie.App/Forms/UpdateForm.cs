@@ -27,7 +27,7 @@ public class UpdateForm : AppForm
         StartPosition = FormStartPosition.CenterParent;
         AutoScaleMode = AutoScaleMode.Font;
         Font = new Font("Segoe UI", 9F);
-        ClientSize = new Size(520, 470);
+        ClientSize = new Size(660, 430);
         Padding = new Padding(12);
 
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
@@ -66,7 +66,7 @@ public class UpdateForm : AppForm
                 "Predchádzajúca verzia programu ostane vedľa ako Kalkulacie.App.exe.old (zmaže sa pri ďalšom " +
                 "spustení). Návrat späť = vrátiť starý exe a obnoviť databázu zo zálohy v data\\zalohy.",
             AutoSize = true,
-            MaximumSize = new Size(490, 0),
+            MaximumSize = new Size(630, 0),
             BackColor = Theme.WarningBack,
             Padding = new Padding(8),
             Margin = new Padding(0, 10, 0, 10),

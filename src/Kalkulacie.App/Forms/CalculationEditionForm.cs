@@ -65,7 +65,7 @@ internal sealed class CalculationEditionForm : AppForm
     {
         _edition = edition;
         Text = edition.Name.Length == 0 ? "Nová zostava" : $"Uložená zostava — {edition.Name}";
-        ClientSize = new Size(1050, 680);
+        ClientSize = new Size(1180, 690);
         MinimumSize = new Size(830, 540);
         StartPosition = FormStartPosition.CenterParent;
 

@@ -26,7 +26,7 @@ internal sealed class CalculationEditionsForm : AppForm
     public CalculationEditionsForm()
     {
         Text = "Uložené zostavy";
-        ClientSize = new Size(750, 470);
+        ClientSize = new Size(880, 500);
         MinimumSize = new Size(570, 330);
         StartPosition = FormStartPosition.CenterParent;
 

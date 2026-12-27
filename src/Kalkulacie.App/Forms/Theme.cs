@@ -6,7 +6,8 @@ namespace Kalkulacie.App.Forms;
 /// <summary>
 /// Spoločný vzhľad aplikácie: farby a štýl tlačidiel a tabuliek. Aplikuje ho <see cref="AppForm"/> pri načítaní
 /// okna na všetky ovládacie prvky, takže formuláre samy nič nastavovať nemusia.
-/// Veľkosť písma sa nemení — rozloženie okien je počítané na Segoe UI 9.
+/// Rozloženie okien je počítané na Segoe UI 9 — väčšie písmo si formuláre nenastavujú, celé okno zväčšuje
+/// <see cref="AppForm"/> podľa <see cref="UiZoom"/>.
 /// </summary>
 internal static class Theme
 {
@@ -31,6 +32,62 @@ internal static class Theme
 
     private static readonly ConditionalWeakTable<Button, object> PrimaryButtons = new();
     private static readonly ConditionalWeakTable<Control, object> Styled = new();
+
+    // ── Zväčšenie ────────────────────────────────────────────────────────────
+
+    private static readonly Dictionary<(string Family, float Size, FontStyle Style, int Zoom), Font> Fonts = [];
+    private static readonly HashSet<Font> ZoomedFonts = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// Písmo veľkosti zadanej pre 100 %, zväčšené podľa <see cref="UiZoom"/>. Písma sa držia v pamäti a zdieľajú —
+    /// neuvoľňovať. Kto si kreslí sám, pýta si ho pri každom kreslení (zväčšenie sa môže zmeniť za behu).
+    /// </summary>
+    public static Font ScaledFont(string family, float size, FontStyle style = FontStyle.Regular)
+    {
+        var key = (family, size, style, UiZoom.Percent);
+        if (!Fonts.TryGetValue(key, out var font))
+        {
+            Fonts[key] = font = new Font(family, size * UiZoom.Factor, style);
+            ZoomedFonts.Add(font);
+        }
+        return font;
+    }
+
+    /// <summary>Zväčšená podoba písma; písmo, ktoré už zväčšené je (napr. prevzaté z otvoreného okna), vráti bez zmeny.</summary>
+    public static Font Zoomed(Font font) =>
+        ZoomedFonts.Contains(font) ? font : ScaledFont(font.FontFamily.Name, font.SizeInPoints, font.Style);
+
+    /// <summary>Mierka pre vlastné kreslenie: DPI obrazovky × zväčšenie rozhrania.</summary>
+    public static float Scale(Control control) => control.DeviceDpi / 96f * UiZoom.Factor;
+
+    /// <summary>
+    /// Bubliny s nápovedou píše systém vlastným písmom, ktoré sa nastaviť nedá — pri zväčšenom rozhraní si ich
+    /// preto kreslíme sami zväčšeným písmom. Pri 100 % ostávajú systémové.
+    /// </summary>
+    public static T Zoomed<T>(T toolTip) where T : ToolTip
+    {
+        if (UiZoom.Factor == 1f) return toolTip;
+
+        const TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPrefix;
+        Font font = ScaledFont("Segoe UI", 9F);
+        int pad = UiZoom.Px(6);
+
+        toolTip.OwnerDraw = true;
+        toolTip.Popup += (_, e) =>
+        {
+            string text = e.AssociatedControl is { } control ? toolTip.GetToolTip(control) ?? "" : "";
+            var size = TextRenderer.MeasureText(text, font, Size.Empty, flags);
+            e.ToolTipSize = new Size(size.Width + 2 * pad, size.Height + 2 * pad);
+        };
+        toolTip.Draw += (_, e) =>
+        {
+            e.DrawBackground();
+            e.DrawBorder();
+            TextRenderer.DrawText(e.Graphics, e.ToolTipText, font, Rectangle.Inflate(e.Bounds, -pad, -pad),
+                SystemColors.InfoText, flags);
+        };
+        return toolTip;
+    }
 
     /// <summary>Označí hlavné tlačidlo okna (plná farba). Tlačidlo <c>AcceptButton</c> je hlavné automaticky.</summary>
     public static T Primary<T>(T button) where T : Button
@@ -84,8 +141,8 @@ internal static class Theme
         if (button.AutoSize)
         {
             // Tlačidlá s automatickou veľkosťou by boli po zmene štýlu natesno okolo textu
-            button.Padding = new Padding(10, 2, 10, 2);
-            button.MinimumSize = new Size(84, 29);
+            button.Padding = new Padding(UiZoom.Px(10), UiZoom.Px(2), UiZoom.Px(10), UiZoom.Px(2));
+            button.MinimumSize = new Size(UiZoom.Px(84), UiZoom.Px(29));
         }
         button.Paint += PaintButton;
     }
@@ -110,7 +167,7 @@ internal static class Theme
             (fill, border, text) = (pressed ? Pressed : hover ? Hover : Surface, button.Focused ? Accent : Border, Text);
 
         var rect = new RectangleF(0.5f, 0.5f, button.Width - 1, button.Height - 1);
-        float radius = 5f * button.DeviceDpi / 96f;
+        float radius = 5f * Scale(button);
         using (var path = RoundedRect(rect, radius))
         {
             using var brush = new SolidBrush(fill);
@@ -164,7 +221,7 @@ internal static class Theme
     private static void StyleList(ListBox list)
     {
         list.DrawMode = DrawMode.OwnerDrawFixed;
-        list.ItemHeight = list.Font.Height + 6;
+        list.ItemHeight = list.Font.Height + UiZoom.Px(6);
         list.DrawItem += (_, e) =>
         {
             bool selected = (e.State & DrawItemState.Selected) != 0;
@@ -172,7 +229,7 @@ internal static class Theme
             e.Graphics.FillRectangle(back, e.Bounds);
             if (e.Index < 0) return;
 
-            var bounds = Rectangle.FromLTRB(e.Bounds.Left + 4, e.Bounds.Top, e.Bounds.Right - 2, e.Bounds.Bottom);
+            var bounds = Rectangle.FromLTRB(e.Bounds.Left + UiZoom.Px(4), e.Bounds.Top, e.Bounds.Right - 2, e.Bounds.Bottom);
             TextRenderer.DrawText(e.Graphics, list.GetItemText(list.Items[e.Index]), e.Font ?? list.Font, bounds,
                 list.Enabled ? Text : TextDisabled,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
@@ -206,20 +263,20 @@ internal static class Theme
         grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
         grid.RowHeadersVisible = false;
         grid.AllowUserToResizeRows = false;
-        grid.RowTemplate.Height = textHeight + 12;
+        grid.RowTemplate.Height = textHeight + UiZoom.Px(12);
         foreach (DataGridViewRow row in grid.Rows) // tabuľka naplnená ešte pred zobrazením okna
             row.Height = grid.RowTemplate.Height;
 
         grid.EnableHeadersVisualStyles = false;
         grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        grid.ColumnHeadersHeight = textHeight + 18;
+        grid.ColumnHeadersHeight = textHeight + UiZoom.Px(18);
 
         var header = grid.ColumnHeadersDefaultCellStyle;
         header.BackColor = header.SelectionBackColor = Color.FromArgb(238, 241, 245);
         header.ForeColor = header.SelectionForeColor = Color.FromArgb(55, 65, 81);
         header.Font = new Font("Segoe UI Semibold", grid.Font.SizeInPoints);
-        header.Padding = new Padding(4, 0, 4, 0);
+        header.Padding = new Padding(UiZoom.Px(4), 0, UiZoom.Px(4), 0);
         header.WrapMode = DataGridViewTriState.False;
 
         var cell = grid.DefaultCellStyle;
@@ -227,7 +284,7 @@ internal static class Theme
         cell.ForeColor = Text;
         cell.SelectionBackColor = AccentSoft;
         cell.SelectionForeColor = Text;
-        cell.Padding = new Padding(4, 0, 4, 0);
+        cell.Padding = new Padding(UiZoom.Px(4), 0, UiZoom.Px(4), 0);
         grid.AlternatingRowsDefaultCellStyle.BackColor = SurfaceAlt;
 
         // Hlavička stĺpca sa zarovnáva rovnako ako jeho hodnoty (čísla vpravo). Zarovnanie stĺpcov

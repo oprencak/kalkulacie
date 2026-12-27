@@ -53,13 +53,13 @@ partial class ProductsForm
 
         // txtSearch
         this.txtSearch.Location = new Point(328, 14);
-        this.txtSearch.Size = new Size(250, 23);
+        this.txtSearch.Size = new Size(300, 23);
         this.txtSearch.TextChanged += new EventHandler(this.txtSearch_TextChanged);
 
         // grid
         this.grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         this.grid.Location = new Point(12, 44);
-        this.grid.Size = new Size(660, 368);
+        this.grid.Size = new Size(816, 410);
         this.grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         this.grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         this.grid.ReadOnly = true;
@@ -68,28 +68,28 @@ partial class ProductsForm
 
         // btnAdd
         this.btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnAdd.Location = new Point(12, 425);
+        this.btnAdd.Location = new Point(12, 467);
         this.btnAdd.Size = new Size(100, 30);
         this.btnAdd.Text = "Nový";
         this.btnAdd.Click += new EventHandler(this.btnAdd_Click);
 
         // btnDetail
         this.btnDetail.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnDetail.Location = new Point(120, 425);
+        this.btnDetail.Location = new Point(120, 467);
         this.btnDetail.Size = new Size(100, 30);
         this.btnDetail.Text = "Otvoriť";
         this.btnDetail.Click += new EventHandler(this.btnDetail_Click);
 
         // btnDelete
         this.btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnDelete.Location = new Point(228, 425);
+        this.btnDelete.Location = new Point(228, 467);
         this.btnDelete.Size = new Size(100, 30);
         this.btnDelete.Text = "Vymazať";
         this.btnDelete.Click += new EventHandler(this.btnDelete_Click);
 
         // btnClone
         this.btnClone.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnClone.Location = new Point(336, 425);
+        this.btnClone.Location = new Point(336, 467);
         this.btnClone.Size = new Size(100, 30);
         this.btnClone.Text = "Kopírovať";
         this.btnClone.Click += new EventHandler(this.btnClone_Click);
@@ -97,7 +97,7 @@ partial class ProductsForm
         // ProductsForm
         this.AutoScaleDimensions = new SizeF(7F, 15F);
         this.AutoScaleMode = AutoScaleMode.Font;
-        this.ClientSize = new Size(684, 468);
+        this.ClientSize = new Size(840, 510);
         this.Controls.Add(this.rdAll);
         this.Controls.Add(this.rdManual);
         this.Controls.Add(this.rdAutomatic);

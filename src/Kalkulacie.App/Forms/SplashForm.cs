@@ -7,9 +7,9 @@ namespace Kalkulacie.App.Forms;
 /// </summary>
 public class SplashForm : AppForm
 {
-    private readonly Bitmap _logo = new Icon(AppInfo.Icon, 96, 96).ToBitmap();
-    private readonly Font _titleFont = new("Segoe UI Semibold", 20F);
-    private readonly Font _textFont = new("Segoe UI", 9.75F);
+    private readonly Bitmap _logo = new Icon(AppInfo.Icon, UiZoom.Px(96), UiZoom.Px(96)).ToBitmap();
+    private readonly Font _titleFont = Theme.ScaledFont("Segoe UI Semibold", 20F);
+    private readonly Font _textFont = Theme.ScaledFont("Segoe UI", 9.75F);
     private string _status = "Spúšťam…";
 
     // Zatvára ju len Program po zobrazení hlavného okna
@@ -40,18 +40,21 @@ public class SplashForm : AppForm
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
         g.Clear(Theme.Surface);
 
-        g.DrawImage(_logo, 28, (ClientSize.Height - 96) / 2, 96, 96);
+        // Súradnice sú pre 100 %; okno zväčšuje AppForm, kreslenie sa mu prispôsobí
+        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        int logo = UiZoom.Px(96);
+        g.DrawImage(_logo, UiZoom.Px(28), (ClientSize.Height - logo) / 2, logo, logo);
 
-        const int textX = 148;
+        int textX = UiZoom.Px(148);
         using var text = new SolidBrush(Theme.Text);
         using var muted = new SolidBrush(Theme.TextMuted);
-        g.DrawString("Kalkulácie", _titleFont, text, textX - 4, 38);
-        g.DrawString($"Verzia {AppInfo.Version}", _textFont, muted, textX, 80);
-        g.DrawString(_status, _textFont, muted, textX, 110);
+        g.DrawString("Kalkulácie", _titleFont, text, textX - UiZoom.Px(4), UiZoom.Px(38));
+        g.DrawString($"Verzia {AppInfo.Version}", _textFont, muted, textX, UiZoom.Px(80));
+        g.DrawString(_status, _textFont, muted, textX, UiZoom.Px(110));
 
         // Farebný pásik dole a tenký rámik okolo
         using var accent = new SolidBrush(Theme.Accent);
-        g.FillRectangle(accent, 0, ClientSize.Height - 5, ClientSize.Width, 5);
+        g.FillRectangle(accent, 0, ClientSize.Height - UiZoom.Px(5), ClientSize.Width, UiZoom.Px(5));
         using var border = new Pen(Theme.Border);
         g.DrawRectangle(border, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
     }
@@ -60,9 +63,7 @@ public class SplashForm : AppForm
     {
         if (disposing)
         {
-            _logo.Dispose();
-            _titleFont.Dispose();
-            _textFont.Dispose();
+            _logo.Dispose(); // písma sú zdieľané (Theme.ScaledFont), tie sa neuvoľňujú
         }
         base.Dispose(disposing);
     }

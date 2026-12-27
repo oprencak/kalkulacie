@@ -9,10 +9,11 @@ namespace Kalkulacie.App.Forms;
 /// </summary>
 internal sealed class NavButton : Button, ICustomPainted
 {
-    private static readonly Font TitleFont = new("Segoe UI Semibold", 10.5F);
-    private static readonly Font DescriptionFont = new("Segoe UI", 8.25F);
-    private static readonly Font GlyphFont = new("Segoe MDL2 Assets", 15F);
-    private static readonly Font ChevronFont = new("Segoe MDL2 Assets", 8F);
+    // Písma sa pýtajú pri každom kreslení — zväčšenie rozhrania sa môže zmeniť za behu
+    private static Font TitleFont => Theme.ScaledFont("Segoe UI Semibold", 10.5F);
+    private static Font DescriptionFont => Theme.ScaledFont("Segoe UI", 8.25F);
+    private static Font GlyphFont => Theme.ScaledFont("Segoe MDL2 Assets", 15F);
+    private static Font ChevronFont => Theme.ScaledFont("Segoe MDL2 Assets", 8F);
 
     private bool _hover;
     private bool _pressed;
@@ -46,7 +47,7 @@ internal sealed class NavButton : Button, ICustomPainted
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
         g.Clear(Theme.BackgroundOf(Parent));
 
-        float scale = DeviceDpi / 96f;
+        float scale = Theme.Scale(this);
         bool active = _hover || Focused;
         var rect = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);
         using (var path = Theme.RoundedRect(rect, 7f * scale))

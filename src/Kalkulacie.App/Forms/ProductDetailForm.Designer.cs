@@ -39,20 +39,20 @@ partial class ProductDetailForm
 
         // txtName
         this.txtName.Location = new Point(76, 12);
-        this.txtName.Size = new Size(300, 23);
+        this.txtName.Size = new Size(380, 23);
 
         // lblModeLabel
-        this.lblModeLabel.Location = new Point(390, 15);
+        this.lblModeLabel.Location = new Point(470, 15);
         this.lblModeLabel.Size = new Size(40, 23);
         this.lblModeLabel.Text = "Typ:";
 
         // cmbMode
-        this.cmbMode.Location = new Point(434, 12);
+        this.cmbMode.Location = new Point(514, 12);
         this.cmbMode.Size = new Size(130, 23);
         this.cmbMode.DropDownStyle = ComboBoxStyle.DropDownList;
 
         // btnSave
-        this.btnSave.Location = new Point(580, 11);
+        this.btnSave.Location = new Point(660, 11);
         this.btnSave.Size = new Size(110, 25);
         this.btnSave.Text = "Uložiť názov";
         this.btnSave.Click += new EventHandler(this.btnSave_Click);
@@ -60,7 +60,7 @@ partial class ProductDetailForm
         // gridRows
         this.gridRows.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         this.gridRows.Location = new Point(12, 50);
-        this.gridRows.Size = new Size(858, 354);
+        this.gridRows.Size = new Size(1036, 384);
         this.gridRows.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         this.gridRows.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         this.gridRows.ReadOnly = true;
@@ -69,50 +69,50 @@ partial class ProductDetailForm
 
         // btnAddMaterial
         this.btnAddMaterial.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnAddMaterial.Location = new Point(12, 416);
+        this.btnAddMaterial.Location = new Point(12, 446);
         this.btnAddMaterial.Size = new Size(110, 28);
         this.btnAddMaterial.Text = "+ Materiál";
         this.btnAddMaterial.Click += new EventHandler(this.btnAddMaterial_Click);
 
         // btnAddOperation
         this.btnAddOperation.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnAddOperation.Location = new Point(130, 416);
+        this.btnAddOperation.Location = new Point(130, 446);
         this.btnAddOperation.Size = new Size(100, 28);
         this.btnAddOperation.Text = "+ Práca";
         this.btnAddOperation.Click += new EventHandler(this.btnAddOperation_Click);
 
         // btnEditRow
         this.btnEditRow.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnEditRow.Location = new Point(238, 416);
+        this.btnEditRow.Location = new Point(238, 446);
         this.btnEditRow.Size = new Size(90, 28);
         this.btnEditRow.Text = "Upraviť";
         this.btnEditRow.Click += new EventHandler(this.btnEditRow_Click);
 
         // btnDeleteRow
         this.btnDeleteRow.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnDeleteRow.Location = new Point(336, 416);
+        this.btnDeleteRow.Location = new Point(336, 446);
         this.btnDeleteRow.Size = new Size(90, 28);
         this.btnDeleteRow.Text = "Vymazať";
         this.btnDeleteRow.Click += new EventHandler(this.btnDeleteRow_Click);
 
         // btnMoveUp
         this.btnMoveUp.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnMoveUp.Location = new Point(446, 416);
+        this.btnMoveUp.Location = new Point(446, 446);
         this.btnMoveUp.Size = new Size(80, 28);
         this.btnMoveUp.Text = "▲ Hore";
         this.btnMoveUp.Click += new EventHandler(this.btnMoveUp_Click);
 
         // btnMoveDown
         this.btnMoveDown.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        this.btnMoveDown.Location = new Point(534, 416);
+        this.btnMoveDown.Location = new Point(534, 446);
         this.btnMoveDown.Size = new Size(80, 28);
         this.btnMoveDown.Text = "▼ Dole";
         this.btnMoveDown.Click += new EventHandler(this.btnMoveDown_Click);
 
         // summaryLayout — dve karty vedľa seba, každá na polovicu šírky: rozpis Ceny a rozpis Ceny II
         this.summaryLayout.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        this.summaryLayout.Location = new Point(12, 454);
-        this.summaryLayout.Size = new Size(858, 154);
+        this.summaryLayout.Location = new Point(12, 484);
+        this.summaryLayout.Size = new Size(1036, 154);
         this.summaryLayout.ColumnCount = 2;
         this.summaryLayout.RowCount = 1;
         this.summaryLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
@@ -132,7 +132,7 @@ partial class ProductDetailForm
         // ProductDetailForm
         this.AutoScaleDimensions = new SizeF(7F, 15F);
         this.AutoScaleMode = AutoScaleMode.Font;
-        this.ClientSize = new Size(882, 620);
+        this.ClientSize = new Size(1060, 650);
         this.Controls.Add(this.lblNameLabel);
         this.Controls.Add(this.txtName);
         this.Controls.Add(this.lblModeLabel);

@@ -5,6 +5,8 @@ namespace Kalkulacie.App.Forms;
 /// <summary>
 /// Úprava koeficientov cenových vzorcov aktívnej databázy. Všetko sa zadáva v percentách: prirážky,
 /// koeficient práce Ceny II (prirážka k práci) aj jej doprava a platba v hotovosti (percentá z UVN II).
+/// Okno je na šírku: skupiny sú v dvoch stĺpcoch vedľa seba (vľavo Materiál a Cena, vpravo Cena II
+/// a Zaokrúhľovanie) v jednej spoločnej tabuľke, takže nadpisy aj riadky oboch stĺpcov ležia v jednej výške.
 /// </summary>
 public class PricingSettingsForm : AppForm
 {
@@ -19,8 +21,8 @@ public class PricingSettingsForm : AppForm
     private readonly CheckBox _chkRound = new() { Text = "Zaokrúhľovať riadky a ceny na", AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly NumericUpDown _roundDecimals = new() { Minimum = 0, Maximum = 6, Width = 50, Anchor = AnchorStyles.Left };
 
-    private readonly ToolTip _help = new() { AutoPopDelay = 20000, InitialDelay = 400, ReshowDelay = 100 };
-    private readonly ToolTip _popup = new();
+    private readonly ToolTip _help = Theme.Zoomed(new ToolTip { AutoPopDelay = 20000, InitialDelay = 400, ReshowDelay = 100 });
+    private readonly ToolTip _popup = Theme.Zoomed(new ToolTip());
     private readonly Dictionary<Control, string> _helpTexts = [];
     private Control? _popupOwner;
     private Control? _hoverMuted;
@@ -28,6 +30,14 @@ public class PricingSettingsForm : AppForm
     private IMessageFilter? _popupCloser;
 
     private PricingSettings _original = new();
+
+    /// <summary>Stĺpce jednej polovice okna: popis, hodnota, jednotka, ikona nápovede.</summary>
+    private const int HalfColumns = 4;
+    private const int LeftHalf = 0, RightHalf = 1;
+
+    private readonly TableLayoutPanel _table = new() { AutoSize = true, ColumnCount = 2 * HalfColumns + 1, Dock = DockStyle.Fill };
+    private readonly int[] _nextRow = [1, 1]; // prvý voľný riadok ľavej a pravej polovice; riadok 0 je úvodný text
+    private readonly List<Label>[] _notes = [[], []];
 
     public PricingSettingsForm()
     {
@@ -42,72 +52,77 @@ public class PricingSettingsForm : AppForm
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         Padding = new Padding(12);
 
-        var table = new TableLayoutPanel { AutoSize = true, ColumnCount = 4, Dock = DockStyle.Fill };
+        var table = _table;
         for (int i = 0; i < table.ColumnCount; i++)
-            table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        {
+            // Stredný stĺpec je medzera medzi polovicami
+            table.ColumnStyles.Add(i == HalfColumns ? new ColumnStyle(SizeType.Absolute, 28) : new ColumnStyle(SizeType.AutoSize));
+        }
 
-        AddNote(table,
+        var intro = Note(
             "Koeficienty platia pre všetky výrobky v tejto databáze. Podrobnosti k položke zobrazíte " +
             "ukázaním na ikonu informácie alebo klávesom F1.");
+        table.Controls.Add(intro, 0, 0);
+        table.SetColumnSpan(intro, table.ColumnCount);
 
-        AddHeader(table, "Materiál — prirážka na odpad");
-        AddNote(table,
+        AddHeader(LeftHalf, "Materiál — prirážka na odpad");
+        AddNote(LeftHalf,
             "Pripočíta sa k nákladu každého riadku materiálu v zložení výrobku — pokrýva odpad a straty " +
             "pri spracovaní. Na réžiu a prácu sa nevzťahuje.");
-        AddRow(table, "Plošný materiál, ručná výroba:", _areaManual,
+        AddRow(LeftHalf, "Plošný materiál, ručná výroba:", _areaManual,
             "Kde sa použije: riadok materiálu zadaný ako Plocha (rozmery A a B)\n" +
             "vo výrobku typu ručná výroba.\n\n" +
             "Náklad riadku = A × B × cena materiálu × množstvo + prirážka\n" +
             "Príklad: pri 15 % sa z nákladu 10,00 stane 11,50.");
-        AddRow(table, "Plošný materiál, strojová výroba:", _areaAutomatic,
+        AddRow(LeftHalf, "Plošný materiál, strojová výroba:", _areaAutomatic,
             "Kde sa použije: riadok materiálu zadaný ako Plocha (rozmery A a B)\n" +
             "vo výrobku typu strojová výroba.\n\n" +
             "Náklad riadku = A × B × cena materiálu × množstvo + prirážka\n" +
             "Príklad: pri 5 % sa z nákladu 10,00 stane 10,50.");
-        AddRow(table, "Kusový materiál:", _piece,
+        AddRow(LeftHalf, "Kusový materiál:", _piece,
             "Kde sa použije: riadok materiálu zadaný ako Kusy (bez rozmerov),\n" +
             "pri ručnej aj strojovej výrobe.\n\n" +
             "Náklad riadku = cena materiálu × množstvo + prirážka\n" +
             "Príklad: pri 3 % sa z nákladu 10,00 stane 10,30.");
 
-        AddHeader(table, "Cena — prirážka k UVN");
-        AddNote(table,
+        AddHeader(LeftHalf, "Cena — prirážka k UVN");
+        AddNote(LeftHalf,
             "UVN (úplné vlastné náklady) je súčet nákladov na materiál a prácu. Pripočítaním prirážky " +
             "vznikne cena výrobku, ktorú vidíte v detaile výrobku a v cenníku.");
-        AddRow(table, "Ručná výroba:", _marginManual,
+        AddRow(LeftHalf, "Ručná výroba:", _marginManual,
             "Kde sa použije: cena každého výrobku typu ručná výroba.\n\n" +
             "Cena = UVN + prirážka\n" +
             "Príklad: pri 15 % je z UVN 100,00 cena 115,00.");
-        AddRow(table, "Strojová výroba:", _marginAutomatic,
+        AddRow(LeftHalf, "Strojová výroba:", _marginAutomatic,
             "Kde sa použije: cena každého výrobku typu strojová výroba.\n\n" +
             "Cena = UVN + prirážka\n" +
             "Príklad: pri 8 % je z UVN 100,00 cena 108,00.");
 
-        AddHeader(table, "Cena II — druhý spôsob výpočtu");
-        AddNote(table,
+        AddHeader(RightHalf, "Cena II — druhý spôsob výpočtu");
+        AddNote(RightHalf,
             "Cena II = UVN II + doprava + platba v hotovosti (obe v percentách z UVN II). " +
             "Prirážka k UVN sa do nej nepočíta.");
-        AddRow(table, "Koeficient práce:", _laborII,
+        AddRow(RightHalf, "Koeficient práce:", _laborII,
             "Kde sa použije: súčet nákladov na prácu (réžiu) vo výpočte Ceny II.\n" +
             "Na materiál ani na bežnú cenu výrobku vplyv nemá.\n\n" +
             "Práca v Cene II = súčet práce + percento\n" +
             "Príklad: pri 20 % sa z práce 10,00 stane 12,00.\n" +
             "0 % prácu nemení, záporné percento ju zníži.");
-        AddRow(table, "Doprava:", _transportII,
+        AddRow(RightHalf, "Doprava:", _transportII,
             "Kde sa použije: pripočíta sa k Cene II každého výrobku.\n\n" +
             "UVN II = materiál + práca zvýšená o koeficient práce\n" +
             "Doprava = UVN II × percento\n" +
             "Počíta sa z UVN II samostatne, nie z ceny zvýšenej o platbu v hotovosti.\n" +
             "Príklad: pri 5 % je z UVN II 100,00 doprava 5,00.");
-        AddRow(table, "Platba v hotovosti:", _cashII,
+        AddRow(RightHalf, "Platba v hotovosti:", _cashII,
             "Kde sa použije: pripočíta sa k Cene II každého výrobku.\n\n" +
             "Platba v hotovosti = UVN II × percento\n" +
             "Počíta sa z UVN II samostatne, nie z ceny zvýšenej o dopravu.\n" +
             "Záporná hodnota cenu zníži (zľava).\n" +
             "Príklad: pri 2 % a doprave 5 % je z UVN II 100,00 Cena II 107,00.");
 
-        AddHeader(table, "Zaokrúhľovanie");
-        AddNote(table,
+        AddHeader(RightHalf, "Zaokrúhľovanie");
+        AddNote(RightHalf,
             "Zaokrúhľuje sa náklad každého riadku zloženia, UVN aj obe výsledné ceny. " +
             "Bez zaokrúhľovania sa počíta s plnou presnosťou.");
         const string roundingHelp =
@@ -115,10 +130,11 @@ public class PricingSettingsForm : AppForm
             "Polovice sa zaokrúhľujú od nuly.\n" +
             "Príklad: pri 3 miestach sa z 1,2345 stane 1,235.\n" +
             "Po vypnutí sa nezaokrúhľuje nič.";
-        table.Controls.Add(_chkRound);
-        table.Controls.Add(_roundDecimals);
-        table.Controls.Add(UnitLabel("desatinné miesta"));
-        table.Controls.Add(InfoIcon("Zaokrúhľovanie", roundingHelp));
+        // Počet miest, jeho popis a ikona sú spolu v jednej bunke — dlhý popis by inak roztiahol stĺpec
+        // jednotiek a ikony nápovede v riadkoch nad ním by odskočili od znaku „%“
+        var rounding = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Anchor = AnchorStyles.Left };
+        rounding.Controls.AddRange([_roundDecimals, UnitLabel("desatinné miesta"), InfoIcon("Zaokrúhľovanie", roundingHelp)]);
+        AddCells(RightHalf, _chkRound, rounding);
         SetHelp(roundingHelp, _chkRound, _roundDecimals);
 
         var btnDefaults = new Button { Text = "Obnoviť pôvodné", AutoSize = true };
@@ -136,7 +152,7 @@ public class PricingSettingsForm : AppForm
             Margin = new Padding(0, 14, 0, 0),
         };
         buttons.Controls.AddRange([btnCancel, btnSave, btnDefaults]);
-        table.Controls.Add(buttons);
+        table.Controls.Add(buttons, 0, _nextRow.Max());
         table.SetColumnSpan(buttons, table.ColumnCount);
 
         Controls.Add(table);
@@ -148,10 +164,16 @@ public class PricingSettingsForm : AppForm
 
         Load += (_, _) =>
         {
-            // Vysvetľujúce texty sa zalomia na šírku, ktorú určili riadky s položkami (závisí od DPI)
-            int width = table.GetColumnWidths().Sum();
-            foreach (var note in table.Controls.OfType<Label>().Where(l => l.MaximumSize.Width > 0))
-                note.MaximumSize = new Size(width - note.Margin.Horizontal, 0);
+            // Vysvetľujúce texty sa zalomia na šírku svojej polovice, ktorú určili riadky s položkami
+            // (závisí od DPI a zväčšenia); úvodný text ide cez celé okno
+            int[] widths = table.GetColumnWidths();
+            foreach (int side in new[] { LeftHalf, RightHalf })
+            {
+                int width = widths.Skip(side * (HalfColumns + 1)).Take(HalfColumns).Sum();
+                foreach (var note in _notes[side])
+                    note.MaximumSize = new Size(width - note.Margin.Horizontal, 0);
+            }
+            intro.MaximumSize = new Size(widths.Sum() - intro.Margin.Horizontal, 0);
 
             using var db = AppDb.CreateContext();
             _original = db.GetPricingSettings();
@@ -173,41 +195,49 @@ public class PricingSettingsForm : AppForm
     private static Label UnitLabel(string text) =>
         new() { Text = text, AutoSize = true, Anchor = AnchorStyles.Left };
 
-    private static void AddHeader(TableLayoutPanel table, string text)
+    /// <summary>Uloží prvky do ďalšieho riadku polovice okna; posledný sa roztiahne cez zvyšné stĺpce polovice.</summary>
+    private void AddCells(int side, params Control[] cells)
     {
-        var label = new Label
+        int row = _nextRow[side]++;
+        for (int i = 0; i < cells.Length; i++)
+            _table.Controls.Add(cells[i], side * (HalfColumns + 1) + i, row);
+        if (cells.Length < HalfColumns)
+            _table.SetColumnSpan(cells[^1], HalfColumns - cells.Length + 1);
+    }
+
+    private void AddHeader(int side, string text)
+    {
+        AddCells(side, new Label
         {
             Text = text,
             AutoSize = true,
             Font = new Font(DefaultFont, FontStyle.Bold),
-            Margin = new Padding(3, table.Controls.Count == 0 ? 0 : 12, 3, 4),
-        };
-        table.Controls.Add(label);
-        table.SetColumnSpan(label, table.ColumnCount);
+            Margin = new Padding(3, _nextRow[side] == 1 ? 6 : 14, 3, 4),
+        });
     }
 
-    /// <summary>Vysvetľujúci text pod nadpisom skupiny — tlmený, zalomený (šírka sa doladí pri načítaní okna).</summary>
-    private static void AddNote(TableLayoutPanel table, string text)
+    /// <summary>Vysvetľujúci text pod nadpisom skupiny.</summary>
+    private void AddNote(int side, string text)
     {
-        var label = new Label
-        {
-            Text = text,
-            AutoSize = true,
-            MaximumSize = new Size(400, 0),
-            ForeColor = Theme.TextMuted,
-            Margin = new Padding(3, 0, 3, 8),
-        };
-        table.Controls.Add(label);
-        table.SetColumnSpan(label, table.ColumnCount);
+        var label = Note(text);
+        _notes[side].Add(label);
+        AddCells(side, label);
     }
 
-    private void AddRow(TableLayoutPanel table, string text, NumericUpDown input, string help)
+    /// <summary>Vysvetľujúci text — tlmený, zalomený (šírka sa doladí pri načítaní okna).</summary>
+    private static Label Note(string text) => new()
+    {
+        Text = text,
+        AutoSize = true,
+        MaximumSize = new Size(400, 0),
+        ForeColor = Theme.TextMuted,
+        Margin = new Padding(3, 0, 3, 8),
+    };
+
+    private void AddRow(int side, string text, NumericUpDown input, string help)
     {
         var label = new Label { Text = text, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(12, 3, 12, 3) };
-        table.Controls.Add(label);
-        table.Controls.Add(input);
-        table.Controls.Add(UnitLabel("%"));
-        table.Controls.Add(InfoIcon(text.TrimEnd(':'), help));
+        AddCells(side, label, input, UnitLabel("%"), InfoIcon(text.TrimEnd(':'), help));
         SetHelp(help, label, input);
     }
 

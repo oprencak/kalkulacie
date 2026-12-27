@@ -27,6 +27,9 @@ Projekty:
 - `src/Kalkulacie.App` — WinForms formuláre
 - `src/Kalkulacie.Import` — konzolový import z FoxPro DBF do novej SQLite DB (vlastný DBF reader v `Dbf/`)
 
+Nastavenia mimo databázy sú v malých textových súboroch v `data\`: `posledna-db.txt` (naposledy otvorená DB,
+`AppDb`) a `zvacsenie.txt` (zväčšenie rozhrania, `UiZoom`).
+
 Zálohy: pri každom otvorení DB sa pred migráciou uloží kópia do `data\zalohy\<db>_<yyyyMMdd_HHmmss>.db`
 (len ak sa DB od poslednej zálohy zmenila; drží sa posledných 10 na databázu) — `AppDb.Backup`.
 `Migrate()` sa volá len pri čakajúcich migráciách — od EF Core 9 totiž vždy zapíše do DB (zámok migrácií),
@@ -104,7 +107,7 @@ Pôvodné FoxPro ceny „+8 %“ a „+16 %“ boli zámerne zrušené — inú 
 | Formulár | Súbor |
 |---|---|
 | Úvodná obrazovka pri štarte | `Forms/SplashForm` |
-| Hlavné menu | `Forms/MainForm` |
+| Hlavné menu — na šírku: hlavička (vpravo v nej ponuka novej verzie), dva stĺpce kariet, pätka s databázou a zväčšením | `Forms/MainForm` |
 | Výber / vytvorenie / mazanie databázy | `Forms/DatabasePickerForm` |
 | Zoznam materiálov (CRUD, hľadanie) | `Forms/MaterialsForm` |
 | Zoznam réžií (CRUD, hľadanie) | `Forms/OperationsForm` |
@@ -112,13 +115,13 @@ Pôvodné FoxPro ceny „+8 %“ a „+16 %“ boli zámerne zrušené — inú 
 | Zoznam výrobkov (filter typu, hľadanie) | `Forms/ProductsForm` |
 | Kopírovanie výrobku | `Forms/CloneProductForm` |
 | Detail výrobku + zloženie + dve karty s rozpisom ceny (Cena, Cena II — `Forms/PriceBreakdownPanel`) | `Forms/ProductDetailForm` |
-| Riadok zloženia — materiál (hľadanie + zoznam) | `Forms/MaterialRowForm` |
-| Riadok zloženia — réžia (hľadanie + zoznam) | `Forms/OperationRowForm` |
+| Riadok zloženia — materiál (vľavo hľadanie + zoznam, vpravo hodnoty) | `Forms/MaterialRowForm` |
+| Riadok zloženia — réžia (vľavo hľadanie + zoznam, vpravo počet kusov) | `Forms/OperationRowForm` |
 | Tlačové zostavy — aktuálny cenník alebo uložená zostava, vždy jeden typ výroby (prepínač Ručné / Automat, bez „Všetky“): hľadanie, tlač (veľa stĺpcov = predvolene na šírku), HTML náhľad stránkovaný rovnako ako tlač (`MeasurePage`), export CSV, výber stĺpcov vrátane rozpisu Ceny II | `Forms/PriceListForm` |
 | Zoznam uložených zostáv (hľadanie, kópia, mazanie) | `Forms/CalculationEditionsForm` |
 | Uložená zostava: výrobky, prepočet s porovnaním cien, rozpis a koeficienty výrobku (`Forms/CoefficientsPanel`) | `Forms/CalculationEditionForm` |
 | Výber výrobkov do uloženej zostavy | `Forms/EditionProductPickerForm` |
-| Koeficienty cenových vzorcov (všetko v percentách: prirážky, koeficient práce Ceny II, jej doprava a platba v hotovosti; nápoveda: texty pod nadpismi, ikona ⓘ / F1 / „?“ v titulku) | `Forms/PricingSettingsForm` |
+| Koeficienty cenových vzorcov — skupiny v dvoch stĺpcoch jednej tabuľky (všetko v percentách: prirážky, koeficient práce Ceny II, jej doprava a platba v hotovosti; nápoveda: texty pod nadpismi, ikona ⓘ / F1 / „?“ v titulku) | `Forms/PricingSettingsForm` |
 | Ponuka novej verzie (poznámky, sťahovanie) | `Forms/UpdateForm` |
 
 Verzia a ikona:
@@ -131,7 +134,23 @@ Vzhľad:
   na všetky ovládacie prvky okna — formuláre samy farby ani štýl tlačidiel nenastavujú, berú ich z `Theme`.
 - Hlavné tlačidlo okna (plná farba) je `AcceptButton`, alebo sa označí cez `Theme.Primary(button)`.
 - Veľkosť písma ostáva Segoe UI 9 — rozloženie okien (pevné súradnice) je na ňu počítané.
+- Okná sú orientované na šírku (širšie než vyššie, približne 16:10 a viac) — monitory sú širokouhlé.
+  Veľa obsahu sa preto delí do stĺpcov vedľa seba, nie pod seba (hlavné menu, Koeficienty, riadky zloženia).
 - Položky hlavného menu sú `Forms/NavButton` (karta s ikonou zo Segoe MDL2 Assets, názvom a popisom).
+
+Zväčšenie rozhrania (`UiZoom`, 100–200 %, nastavuje sa v pätke hlavného menu alebo Ctrl + / Ctrl − / Ctrl 0):
+- Formuláre sa stavajú vždy pre 100 % a o zväčšení nevedia. `AppForm.OnLoad` okno zväčší celé naraz:
+  `Scale` rovnakým pomerom na šírku aj výšku a potom písmo okna aj prvkov s vlastným písmom (`Theme.Zoomed`).
+  Poradie je dôležité — pri opačnom tlačidlá s `AutoSize` narastú dvakrát.
+- Vlastné kreslenie (`ICustomPainted`, hlavička menu, úvodná obrazovka) si berie mierku z `Theme.Scale(control)`
+  (DPI × zväčšenie) a písmo z `Theme.ScaledFont(...)` — pri každom kreslení, nie do `static readonly`.
+  Rozmery, ktoré sa nastavujú až po načítaní okna (výšky riadkov, okraje v `Theme`), idú cez `UiZoom.Px`.
+- Zmena zväčšenia otvorí hlavné menu nanovo (`Program.OpenMainForm`, `ApplicationContext`); ostatné okná sú
+  dialógy nad ním, takže sa otvoria už zväčšené.
+- Okno s meniteľnou veľkosťou sa po zväčšení oreže na pracovnú plochu obrazovky (`AppForm.FitToScreen`);
+  hlavné menu, ktoré sa nezmestí, zväčšenie samo zníži o stupeň.
+- Nezväčšuje sa, čo kreslí Windows: `MessageBox`, dialógy tlače a ukladania súboru, značky zaškrtávacích polí.
+  Bubliny `ToolTip` treba obaliť `Theme.Zoomed(new ToolTip…)` — pri zväčšení sa kreslia vlastným písmom.
 
 Konvencie UI:
 - Názvy: v rozhraní sú „Tlačové zostavy“ a „Uložené zostavy“ (predtým „Kalkulácie“ / „Uložené kalkulácie“);
