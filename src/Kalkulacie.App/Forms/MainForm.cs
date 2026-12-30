@@ -219,8 +219,11 @@ public partial class MainForm : AppForm
             MessageBox.Show(this, $"Databázu sa nepodarilo otvoriť:\n{ex.Message}", "Chyba",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             AppDb.Open(previous);
+            UpdateDbInfo();
+            return;
         }
         UpdateDbInfo();
+        SharedCatalog.CheckAfterOpen(this);
     }
 
     private void btnPriceList_Click(object sender, EventArgs e)

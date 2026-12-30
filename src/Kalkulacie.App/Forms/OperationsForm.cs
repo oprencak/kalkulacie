@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Kalkulacie.Core;
 using Kalkulacie.Core.Entities;
+using Kalkulacie.Core.Sync;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kalkulacie.App.Forms;
@@ -21,6 +22,7 @@ public partial class OperationsForm : AppForm
     private void OnLoad(object? sender, EventArgs e)
     {
         _db.Operations.Load();
+        lblShared.Text = SharedCatalog.Hint();
         RefreshView();
         grid.DataSource = _bindingSource;
 
@@ -86,6 +88,14 @@ public partial class OperationsForm : AppForm
                     "Réžia sa používa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+
+            // V ostatných databázach je položka pod názvom, pod akým je uložená — nie pod rozpísanou zmenou
+            var savedName = _db.Entry(op).Property(x => x.Name).OriginalValue;
+            if (SharedCatalog.UsedElsewhere(CatalogKind.Operation, savedName) is { } usedElsewhere)
+            {
+                MessageBox.Show(usedElsewhere, "Réžia sa používa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
         }
 
         if (MessageBox.Show($"Vymazať réžiu '{op.Name}'?", "Potvrdiť vymazanie",
@@ -126,8 +136,21 @@ public partial class OperationsForm : AppForm
             MessageBox.Show("Každá réžia musí mať názov.", "Chyba", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
+
+        // Podľa názvu sa položky párujú medzi databázami, preto musí byť jedinečný
+        var duplicate = _db.Operations.Local.GroupBy(x => CatalogSync.Key(x.Name)).FirstOrDefault(g => g.Count() > 1);
+        if (duplicate is not null)
+        {
+            MessageBox.Show($"Réžia s názvom '{duplicate.First().Name.Trim()}' je v zozname viackrát.\n\n" +
+                            "Názvy réžií sa nesmú opakovať.",
+                "Chyba", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+
+        var changes = CatalogSync.CollectChanges(_db);
         _db.SaveChanges();
         RefreshView();
+        SharedCatalog.Sync(this, changes);
         return true;
     }
 

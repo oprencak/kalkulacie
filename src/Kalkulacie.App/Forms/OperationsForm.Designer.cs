@@ -20,6 +20,7 @@ partial class OperationsForm
         this.btnUsage = new Button();
         this.lblSearch = new Label();
         this.txtSearch = new TextBox();
+        this.lblShared = new Label();
         ((System.ComponentModel.ISupportInitialize)(this.grid)).BeginInit();
         this.SuspendLayout();
 
@@ -33,6 +34,14 @@ partial class OperationsForm
         this.txtSearch.Location = new Point(70, 12);
         this.txtSearch.Size = new Size(300, 23);
         this.txtSearch.TextChanged += new EventHandler(this.txtSearch_TextChanged);
+
+        // lblShared — kam všade sa zmena zapíše (materiály a réžie sú spoločné pre všetky databázy)
+        this.lblShared.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        this.lblShared.AutoEllipsis = true;
+        this.lblShared.ForeColor = Theme.TextMuted;
+        this.lblShared.Location = new Point(382, 12);
+        this.lblShared.Size = new Size(366, 23);
+        this.lblShared.TextAlign = ContentAlignment.MiddleLeft;
 
         // grid
         this.grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -76,6 +85,7 @@ partial class OperationsForm
         this.ClientSize = new Size(760, 470);
         this.Controls.Add(this.lblSearch);
         this.Controls.Add(this.txtSearch);
+        this.Controls.Add(this.lblShared);
         this.Controls.Add(this.grid);
         this.Controls.Add(this.btnAdd);
         this.Controls.Add(this.btnDelete);
@@ -97,4 +107,5 @@ partial class OperationsForm
     private Button btnUsage;
     private Label lblSearch;
     private TextBox txtSearch;
+    private Label lblShared;
 }

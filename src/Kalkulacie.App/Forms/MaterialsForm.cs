@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Kalkulacie.Core;
 using Kalkulacie.Core.Entities;
+using Kalkulacie.Core.Sync;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kalkulacie.App.Forms;
@@ -21,6 +22,7 @@ public partial class MaterialsForm : AppForm
     private void OnLoad(object? sender, EventArgs e)
     {
         _db.Materials.Load();
+        lblShared.Text = SharedCatalog.Hint();
         RefreshView();
         grid.DataSource = _bindingSource;
 
@@ -87,6 +89,14 @@ public partial class MaterialsForm : AppForm
                     "Materiál sa používa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+
+            // V ostatných databázach je položka pod názvom, pod akým je uložená — nie pod rozpísanou zmenou
+            var savedName = _db.Entry(mat).Property(x => x.Name).OriginalValue;
+            if (SharedCatalog.UsedElsewhere(CatalogKind.Material, savedName) is { } usedElsewhere)
+            {
+                MessageBox.Show(usedElsewhere, "Materiál sa používa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
         }
 
         if (MessageBox.Show($"Vymazať materiál '{mat.Name}'?", "Potvrdiť vymazanie",
@@ -127,8 +137,21 @@ public partial class MaterialsForm : AppForm
             MessageBox.Show("Každý materiál musí mať názov.", "Chyba", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
+
+        // Podľa názvu sa položky párujú medzi databázami, preto musí byť jedinečný
+        var duplicate = _db.Materials.Local.GroupBy(x => CatalogSync.Key(x.Name)).FirstOrDefault(g => g.Count() > 1);
+        if (duplicate is not null)
+        {
+            MessageBox.Show($"Materiál s názvom '{duplicate.First().Name.Trim()}' je v zozname viackrát.\n\n" +
+                            "Názvy materiálov sa nesmú opakovať.",
+                "Chyba", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+
+        var changes = CatalogSync.CollectChanges(_db);
         _db.SaveChanges();
         RefreshView();
+        SharedCatalog.Sync(this, changes);
         return true;
     }
 

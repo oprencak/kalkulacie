@@ -14,14 +14,37 @@ public partial class ProductDetailForm : AppForm
     private PricingSettings _settings = new();
     private BindingSource _rowsSource = new();
 
+    /// <summary>Od akého zväčšenia rozhrania (v percentách) ukazuje tabuľka zloženia menej riadkov.</summary>
+    private const int FewerRowsFromZoom = 150;
+
+    /// <summary>Koľko riadkov tabuľka zloženia ukazuje bežne (Designer: hlavička 33 + 13 × 27 bodov).</summary>
+    private const int VisibleRows = 13;
+
+    /// <summary>Výška riadku tabuľky pri 100 % — písmo 15 + 12 bodov, pozri <c>Theme.StyleGrid</c>.</summary>
+    private const int RowHeight = 27;
+
     public ProductDetailForm(int productId)
     {
         InitializeComponent();
+        ShowFewerRowsWhenZoomed();
         Theme.Primary(btnAddMaterial);
         Theme.Primary(btnAddOperation);
         _productId = productId;
         _db = AppDb.CreateContext();
         Load += OnLoad;
+    }
+
+    /// <summary>
+    /// Pri zväčšení 150 % a viac ukáže tabuľka zloženia o tretinu menej riadkov, takže okno je nižšie.
+    /// Okno sa stavia pre 100 % (zväčší ho až <see cref="AppForm"/>), preto sa skracuje tu, v bodoch pre 100 %:
+    /// tabuľka je ukotvená hore aj dole a všetko pod ňou dole, takže stačí zmenšiť výšku okna.
+    /// </summary>
+    private void ShowFewerRowsWhenZoomed()
+    {
+        if (UiZoom.Percent < FewerRowsFromZoom) return;
+
+        int hiddenRows = VisibleRows / 3;
+        ClientSize = new Size(ClientSize.Width, ClientSize.Height - hiddenRows * RowHeight);
     }
 
     private void OnLoad(object? sender, EventArgs e)

@@ -41,7 +41,8 @@ Cenové vzorce sú prevzaté z originálu.
   výber stĺpcov
 - **Uložené zostavy** — cenník uchovaný k určitému dátumu, ktorý sa nezmení, keď sa neskôr zmenia ceny
 - **Koeficienty** — prirážky, percentá Ceny II a zaokrúhľovanie cenových vzorcov, nastaviteľné bez zásahu do programu
-- **Viac databáz** — napríklad ostrá a skúšobná; výber pri štarte
+- **Viac databáz** — každá s vlastnými výrobkami, zostavami a koeficientmi; výber pri štarte.
+  Materiály a réžie sú spoločné pre všetky
 - **Zväčšenie** — písmo aj okná celého programu sa dajú zväčšiť až na 200 %
 - **Automatické zálohy** a **aktualizácia** jedným kliknutím
 
@@ -71,6 +72,17 @@ V hlavnom menu otvorte **Materiály** a zadajte suroviny s jednotkou a cenou za 
 
 Materiál alebo réžiu, ktorá je použitá v niektorom výrobku, nemožno zmazať. Kde všade sa používa, ukáže
 okno „Kde sa používa“.
+
+**Materiály a réžie sú spoločné pre všetky databázy.** Zmena ceny, premenovanie, pridanie aj zmazanie sa po
+uložení zapíše do všetkých databáz v priečinku `data\` — a s novou cenou sa hneď počítajú výrobky v každej
+z nich. Do ktorých databáz sa zmena zapíše, vidíte hore v okne vedľa hľadania. Názvy sa nesmú opakovať
+a položku použitú vo výrobku ktorejkoľvek databázy nemožno zmazať.
+
+Ak sa materiály alebo réžie medzi databázami líšia (pri prvom spustení tejto verzie, alebo keď do priečinka
+pribudne staršia databáza), po otvorení databázy sa ukáže okno **Zosúladenie materiálov a réžií**. Je v ňom
+zoznam rozdielov; vyberiete databázu, ktorej ceny platia, a stlačíte „Zosúladiť“. Chýbajúce položky sa
+doplnia do všetkých databáz, nič sa nemaže a každá databáza sa predtým zálohuje. Je to jednorazový krok —
+potom sa okno už neukáže. „Teraz nie“ ho odloží do ďalšieho otvorenia.
 
 ### 2. Výrobky a zloženie
 
@@ -137,6 +149,9 @@ Nastavenie sa pamätá v súbore `data\zvacsenie.txt`. Okno, ktoré by sa pri zv
 sa zmenší na jej veľkosť; ak sa nezmestí ani hlavné menu, program zväčšenie sám zníži. Systémové hlášky
 (otázky, upozornenia) a dialógy tlače kreslí Windows, tie sa nezväčšujú.
 
+Pri zväčšení 150 % a viac je okno výrobku nižšie — tabuľka zloženia v ňom ukazuje asi o tretinu menej
+riadkov naraz (ostatné sú dostupné posúvaním, okno sa dá aj roztiahnuť).
+
 ### Hľadanie a klávesnica
 
 Hľadanie vo všetkých zoznamoch nerozlišuje veľké a malé písmená ani diakritiku — `ziarovka` nájde `Žiarovka`.
@@ -195,7 +210,8 @@ data\
 - Pri každom otvorení databázy sa vytvorí záloha do `data\zalohy\` — len ak sa databáza od poslednej zálohy
   zmenila. Uchováva sa posledných 10 záloh na databázu.
 - **Obnova zo zálohy:** zatvorte program, súbor zo `zalohy\` skopírujte do `data\` a premenujte ho na
-  pôvodný názov databázy.
+  pôvodný názov databázy. Obnovená databáza má materiály a réžie z času zálohy — ak sa odvtedy zmenili,
+  program po jej otvorení ponúkne zosúladenie s ostatnými databázami.
 - Zálohy sú na tom istom disku ako dáta. Priečinok `data\` si občas skopírujte aj inam.
 
 ## Aktualizácia
@@ -236,7 +252,7 @@ dotnet run --project src/Kalkulacie.App --launch-profile Test
 
 | Projekt | Obsah |
 |---|---|
-| `src/Kalkulacie.Core` | entity, `DbContext`, migrácie, cenové vzorce (`Calculations/PriceCalculator.cs`) |
+| `src/Kalkulacie.Core` | entity, `DbContext`, migrácie, cenové vzorce (`Calculations/PriceCalculator.cs`), spoločné materiály a réžie (`Sync/CatalogSync.cs`) |
 | `src/Kalkulacie.App` | WinForms aplikácia (`Forms/`), aktualizácia (`Update/`) |
 | `src/Kalkulacie.Import` | konzolový import z FoxPro DBF |
 

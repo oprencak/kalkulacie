@@ -1,5 +1,6 @@
 using System.Globalization;
 using Kalkulacie.Core;
+using Kalkulacie.Core.Sync;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -58,9 +59,14 @@ public static class AppDb
         if (error is not null) throw new InvalidOperationException(error);
 
         var path = Path.Combine(DataDir, name.Trim() + ".db");
+        var catalogSource = SharedCatalog.SourceForNewDatabase();
         using (var db = CreateContext(path))
             db.Database.Migrate();
         SqliteConnection.ClearAllPools();
+
+        // Materiály a réžie sú spoločné pre všetky databázy — nová ich dostane hneď
+        if (catalogSource is not null)
+            CatalogSync.Copy(catalogSource, path);
         return path;
     }
 
@@ -184,6 +190,8 @@ public static class AppDb
             }
 
             File.Move(temporary, target, overwrite: false);
+            // Údaje sú z času zálohy — pri zosúladení materiálov sa tak obnovená databáza neponúkne ako najnovšia
+            File.SetLastWriteTime(target, backup.CreatedAt);
             return target;
         }
         finally
@@ -216,12 +224,14 @@ public static class AppDb
     /// ak sa DB od poslednej zálohy nezmenila; ponecháva sa posledných <see cref="BackupsToKeep"/> záloh.
     /// Zlyhanie zálohy neblokuje otvorenie DB — chyba ostane v <see cref="BackupError"/>.
     /// </summary>
-    private static void Backup(string path)
+    private static void Backup(string path) => BackupError = TryBackup(path);
+
+    /// <summary>Zálohuje DB (ak sa od poslednej zálohy zmenila). Vráti chybovú hlášku alebo null.</summary>
+    internal static string? TryBackup(string path)
     {
-        BackupError = null;
         try
         {
-            if (!File.Exists(path)) return;
+            if (!File.Exists(path)) return null;
             Directory.CreateDirectory(BackupDir);
 
             var name = Path.GetFileNameWithoutExtension(path);
@@ -230,8 +240,8 @@ public static class AppDb
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            var changed = new[] { path, path + "-wal" }.Where(File.Exists).Max(File.GetLastWriteTimeUtc);
-            if (existing.Count > 0 && File.GetLastWriteTimeUtc(existing[^1]) >= changed) return;
+            var changed = LastWriteUtc(path);
+            if (existing.Count > 0 && File.GetLastWriteTimeUtc(existing[^1]) >= changed) return null;
 
             var timestamp = DateTime.Now.ToString(BackupDateFormat, CultureInfo.InvariantCulture);
             var target = Path.Combine(BackupDir, $"{name}_{timestamp}.db");
@@ -247,12 +257,27 @@ public static class AppDb
             existing.Add(target);
             foreach (var old in existing.Take(Math.Max(0, existing.Count - BackupsToKeep)))
                 File.Delete(old);
+            return null;
         }
         catch (Exception ex)
         {
-            BackupError = ex.Message;
+            return ex.Message;
         }
     }
+
+    private static DateTime LastWriteUtc(string path) =>
+        new[] { path, path + "-wal" }.Where(File.Exists).Max(File.GetLastWriteTimeUtc);
+
+    private static DateTime _changedBeforeOpen;
+
+    /// <summary>
+    /// Kedy sa obsah DB naposledy zmenil. Pri otvorenej DB je to čas spred otvorenia —
+    /// migrácia pri otvorení čas súboru prepíše, hoci údaje používateľa nezmenila.
+    /// </summary>
+    public static DateTime ChangedAt(string path) =>
+        string.Equals(Path.GetFullPath(path), DbPath, StringComparison.OrdinalIgnoreCase)
+            ? _changedBeforeOpen
+            : LastWriteUtc(path).ToLocalTime();
 
     /// <summary>Prepne aplikáciu na zadanú DB a aplikuje migrácie.</summary>
     public static void Open(string path)
@@ -261,6 +286,7 @@ public static class AppDb
         SqliteConnection.ClearAllPools();
 
         DbPath = Path.GetFullPath(path);
+        _changedBeforeOpen = File.Exists(DbPath) ? LastWriteUtc(DbPath).ToLocalTime() : DateTime.Now;
         Backup(DbPath);
         using (var db = CreateContext())
         {

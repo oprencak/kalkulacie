@@ -43,6 +43,14 @@ static class Program
         if (testData) TestData.SeedIfEmpty();
 #endif
 
+        // Materiály a réžie sú spoločné pre všetky databázy — ak sa líšia, ponúkne sa zosúladenie
+        if (SharedCatalog.FindDifferences() is { } differences)
+        {
+            splash.Hide(); // pred zobrazením okna, z rovnakého dôvodu ako pri výbere databázy
+            using var align = new CatalogAlignForm(differences);
+            align.ShowDialog();
+        }
+
         _afterStart = () =>
         {
             splash.Close();

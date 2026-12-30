@@ -35,6 +35,32 @@ Zálohy: pri každom otvorení DB sa pred migráciou uloží kópia do `data\zal
 `Migrate()` sa volá len pri čakajúcich migráciách — od EF Core 9 totiž vždy zapíše do DB (zámok migrácií),
 čím by sa zmenil čas súboru a pri každom štarte by vznikla nová záloha.
 
+## Spoločné materiály a réžie
+
+Materiály a réžie majú byť vo všetkých databázach v `data\` rovnaké — zoznam aj ceny (požiadavka klienta).
+Výrobky, uložené zostavy a koeficienty ostávajú v každej databáze vlastné. Každá databáza má naďalej svoju
+kópiu tabuliek `Materials` a `Operations`; rovnaké ich drží aplikácia, nie schéma (zámerne — jeden spoločný
+súbor by znamenal zlúčenie databáz a koniec záloh, obnovy a mazania po jednej).
+
+- Logika: `src/Kalkulacie.Core/Sync/CatalogSync.cs`; napojenie na aplikáciu `src/Kalkulacie.App/SharedCatalog.cs`.
+- Položky sa medzi databázami párujú **podľa názvu** (`CatalogSync.Key` — bez ohľadu na veľkosť písmen
+  a okrajové medzery), nie podľa Id. Názov preto musí byť v databáze jedinečný — kontroluje sa pri uložení.
+- **Pri uložení** (`MaterialsForm`, `OperationsForm`): zmeny sa zozbierajú pred `SaveChanges`
+  (`CatalogSync.CollectChanges` — potom už kontext nepozná pôvodné názvy) a zopakujú sa v ostatných
+  databázach: zmena, premenovanie, pridanie aj zmazanie. Hláška je len pri zlyhaní.
+- **Mazanie**: položku použitú v zložení ktorejkoľvek databázy nemožno zmazať (`SharedCatalog.UsedElsewhere`).
+- **Pri otvorení databázy** (štart aj „Zmeniť databázu“) sa číselníky porovnajú s ostatnými; pri rozdieloch
+  sa ukáže `CatalogAlignForm`. Používateľ vyberie databázu, ktorej údaje platia (predvolená je naposledy
+  zmenená — `AppDb.ChangedAt`); ostatné sa prepíšu, chýbajúce položky sa doplnia všade, nič sa nemaže.
+  Pred zosúladením sa každá databáza zálohuje, bez zálohy sa nezapíše nič.
+- **Nová databáza** dostane číselníky hneď pri vytvorení (`AppDb.Create`). Databáza obnovená zo zálohy má
+  čas zálohy, aby sa pri zosúladení neponúkla ako najnovšia.
+- Ostatné databázy sa pri zápise **nemigrujú**: číta a zapisuje sa len do `Materials`, `Operations`
+  a `CompositionRows` (použitie), ktorých stĺpce použité v `CatalogSync` sú od prvej migrácie rovnaké.
+  Zmena týchto tabuliek = prehodnotiť `CatalogSync`.
+- Pred prvým zápisom do inej databázy v danom behu programu sa spraví jej záloha (`AppDb.TryBackup`).
+- Testovacia `Test.db` (Debug) je vždy samostatná — nezdieľa nič a ostatné databázy ju ignorujú.
+
 ## Databázové entity (čisté, bez legacy polí)
 
 ```
@@ -109,8 +135,9 @@ Pôvodné FoxPro ceny „+8 %“ a „+16 %“ boli zámerne zrušené — inú 
 | Úvodná obrazovka pri štarte | `Forms/SplashForm` |
 | Hlavné menu — na šírku: hlavička (vpravo v nej ponuka novej verzie), dva stĺpce kariet, pätka s databázou a zväčšením | `Forms/MainForm` |
 | Výber / vytvorenie / mazanie databázy | `Forms/DatabasePickerForm` |
-| Zoznam materiálov (CRUD, hľadanie) | `Forms/MaterialsForm` |
-| Zoznam réžií (CRUD, hľadanie) | `Forms/OperationsForm` |
+| Jednorazové zosúladenie materiálov a réžií medzi databázami (po otvorení databázy, ak sa líšia) | `Forms/CatalogAlignForm` |
+| Zoznam materiálov (CRUD, hľadanie; zmeny sa zapisujú do všetkých databáz) | `Forms/MaterialsForm` |
+| Zoznam réžií (CRUD, hľadanie; zmeny sa zapisujú do všetkých databáz) | `Forms/OperationsForm` |
 | Kde sa materiál / réžia používa | `Forms/UsageForm` |
 | Zoznam výrobkov (filter typu, hľadanie) | `Forms/ProductsForm` |
 | Kopírovanie výrobku | `Forms/CloneProductForm` |
@@ -149,6 +176,9 @@ Zväčšenie rozhrania (`UiZoom`, 100–200 %, nastavuje sa v pätke hlavného m
   dialógy nad ním, takže sa otvoria už zväčšené.
 - Okno s meniteľnou veľkosťou sa po zväčšení oreže na pracovnú plochu obrazovky (`AppForm.FitToScreen`);
   hlavné menu, ktoré sa nezmestí, zväčšenie samo zníži o stupeň.
+- Výnimka z „o zväčšení nevedia“: detail výrobku pri zväčšení 150 % a viac ukazuje v tabuľke zloženia
+  o tretinu menej riadkov, takže okno je nižšie (`ProductDetailForm.ShowFewerRowsWhenZoomed` — skracuje
+  okno ešte v bodoch pre 100 %, pred zväčšením).
 - Nezväčšuje sa, čo kreslí Windows: `MessageBox`, dialógy tlače a ukladania súboru, značky zaškrtávacích polí.
   Bubliny `ToolTip` treba obaliť `Theme.Zoomed(new ToolTip…)` — pri zväčšení sa kreslia vlastným písmom.
 
@@ -164,7 +194,8 @@ Konvencie UI:
   typu neaktívny, zmena by potichu prepočítala náklady aj cenu.
 - Materiály a réžie sa ukladajú tlačidlom Uložiť; zatvorenie okna s neuloženými zmenami sa najprv opýta.
 - Hľadanie ide cez `TextSearch.Matches` — bez ohľadu na veľkosť písmen a diakritiku.
-- Materiál/réžiu použitú v zložení nemožno zmazať (FK `Restrict` + kontrola vo formulári).
+- Materiál/réžiu použitú v zložení nemožno zmazať (FK `Restrict` + kontrola vo formulári) — ani keď je
+  použitá len v inej databáze (pozri „Spoločné materiály a réžie“).
 
 ## Predchodcovia
 
