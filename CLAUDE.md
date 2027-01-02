@@ -180,11 +180,17 @@ Zväčšenie rozhrania (`UiZoom`, 100–200 %, nastavuje sa v pätke hlavného m
   Rozmery, ktoré sa nastavujú až po načítaní okna (výšky riadkov, okraje v `Theme`), idú cez `UiZoom.Px`.
 - Zmena zväčšenia otvorí hlavné menu nanovo (`Program.OpenMainForm`, `ApplicationContext`); ostatné okná sú
   dialógy nad ním, takže sa otvoria už zväčšené.
-- Okno s meniteľnou veľkosťou sa po zväčšení oreže na pracovnú plochu obrazovky (`AppForm.FitToScreen`);
-  hlavné menu, ktoré sa nezmestí, zväčšenie samo zníži o stupeň.
+- Okno s meniteľnou veľkosťou, ktoré sa nezmestí na pracovnú plochu obrazovky, sa na ňu pri otvorení zmenší
+  (`AppForm.FitToScreen` — po zväčšení aj pri veľkej mierke Windows); hlavné menu, ktoré sa nezmestí,
+  zväčšenie samo zníži o stupeň.
+- Okno nemôže byť väčšie než obrazovka: WinForms ho pri škálovaní (mierka Windows v `InitializeComponent`
+  aj zväčšenie rozhrania) oreže, ale prvky v ňom zväčší celé — prvky ukotvené dole by sa nasunuli na tie nad
+  nimi. `AppForm.ScaleControl` preto okno pred škálovaním zmenší a prvky posunie podľa ukotvenia
+  (`MakeRoomForScaling`). Rozloženie závislé od mierky Windows sa bez zmeny nastavenia Windows dá skúšať len
+  na okne, ktoré škálovaním prerastie obrazovku.
 - Výnimka z „o zväčšení nevedia“: detail výrobku pri zväčšení 150 % a viac ukazuje v tabuľke zloženia
   o tretinu menej riadkov, takže okno je nižšie (`ProductDetailForm.ShowFewerRowsWhenZoomed` — skracuje
-  okno ešte v bodoch pre 100 %, pred zväčšením).
+  okno ešte pred zväčšením, pomerom k výške tabuľky, aby to sedelo aj pri mierke Windows nad 100 %).
 - Nezväčšuje sa, čo kreslí Windows: `MessageBox`, dialógy tlače a ukladania súboru, značky zaškrtávacích polí.
   Bubliny `ToolTip` treba obaliť `Theme.Zoomed(new ToolTip…)` — pri zväčšení sa kreslia vlastným písmom.
 

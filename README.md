@@ -155,9 +155,10 @@ Ak je písmo malé, v hlavnom menu vpravo dole nastavte **Zväčšenie** (100 a�
 okná celého programu; hlavné menu sa prestaví hneď, ostatné okná sa otvoria už zväčšené. V hlavnom menu
 fungujú aj klávesy **Ctrl +** a **Ctrl −** (o stupeň viac alebo menej) a **Ctrl 0** (späť na 100 %).
 
-Nastavenie sa pamätá v súbore `data\zvacsenie.txt`. Okno, ktoré by sa pri zväčšení nezmestilo na obrazovku,
-sa zmenší na jej veľkosť; ak sa nezmestí ani hlavné menu, program zväčšenie sám zníži. Systémové hlášky
-(otázky, upozornenia) a dialógy tlače kreslí Windows, tie sa nezväčšujú.
+Nastavenie sa pamätá v súbore `data\zvacsenie.txt`. Okno, ktoré by sa nezmestilo na obrazovku (pri zväčšení
+alebo pri väčšej mierke nastavenej vo Windows), sa zmenší na jej veľkosť; ak sa nezmestí ani hlavné menu,
+program zväčšenie sám zníži. Systémové hlášky (otázky, upozornenia) a dialógy tlače kreslí Windows, tie sa
+nezväčšujú.
 
 Pri zväčšení 150 % a viac je okno výrobku nižšie — tabuľka zloženia v ňom ukazuje asi o tretinu menej
 riadkov naraz (ostatné sú dostupné posúvaním, okno sa dá aj roztiahnuť).

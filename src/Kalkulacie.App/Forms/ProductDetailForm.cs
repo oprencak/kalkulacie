@@ -34,17 +34,24 @@ public partial class ProductDetailForm : AppForm
         Load += OnLoad;
     }
 
+    /// <summary>Výška hlavičky tabuľky pri 100 % — písmo 15 + 18 bodov, pozri <c>Theme.StyleGrid</c>.</summary>
+    private const int HeaderHeight = 33;
+
     /// <summary>
     /// Pri zväčšení 150 % a viac ukáže tabuľka zloženia o tretinu menej riadkov, takže okno je nižšie.
-    /// Okno sa stavia pre 100 % (zväčší ho až <see cref="AppForm"/>), preto sa skracuje tu, v bodoch pre 100 %:
+    /// Okno sa stavia pre 100 % (zväčší ho až <see cref="AppForm"/>), preto sa skracuje tu, ešte pred zväčšením:
     /// tabuľka je ukotvená hore aj dole a všetko pod ňou dole, takže stačí zmenšiť výšku okna.
     /// </summary>
     private void ShowFewerRowsWhenZoomed()
     {
         if (UiZoom.Percent < FewerRowsFromZoom) return;
 
+        // Rozmery z Designera už InitializeComponent prepočítal podľa mierky Windows, takže pevný počet bodov
+        // by pri mierke nad 100 % skryl menej riadkov. Skracuje sa preto pomerom k skutočnej výške tabuľky.
         int hiddenRows = VisibleRows / 3;
-        ClientSize = new Size(ClientSize.Width, ClientSize.Height - hiddenRows * RowHeight);
+        int designHeight = HeaderHeight + VisibleRows * RowHeight;
+        int hiddenHeight = gridRows.Height * hiddenRows * RowHeight / designHeight;
+        ClientSize = new Size(ClientSize.Width, ClientSize.Height - hiddenHeight);
     }
 
     private void OnLoad(object? sender, EventArgs e)
