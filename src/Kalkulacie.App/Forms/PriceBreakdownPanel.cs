@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using Kalkulacie.Core.Calculations;
 
 namespace Kalkulacie.App.Forms;
 
@@ -10,6 +11,34 @@ internal sealed class PriceBreakdownPanel : Control, ICustomPainted
 {
     /// <param name="Note">Tlmená poznámka za popisom — čím sa položka násobí alebo z čoho vznikla.</param>
     internal sealed record Line(string Label, string Value, string? Note = null);
+
+    /// <summary>Rozpis jednej ceny: výsledná cena a položky, z ktorých vznikla (v poradí výpočtu).</summary>
+    internal sealed record Breakdown(Line Total, IReadOnlyList<Line> Lines);
+
+    /// <summary>Rozpis Ceny — vzorec z FoxPro: materiál + práca = UVN, k nemu prirážka <paramref name="margin"/>.</summary>
+    public static Breakdown Price(PriceSummary summary, decimal margin) => new(
+        new("Cena", Amount(summary.BasePrice), $"UVN {CoefficientsPanel.Percent(margin)}"),
+        [
+            new("Materiál", Amount(summary.MaterialTotal)),
+            new("Práca", Amount(summary.OperationTotal)),
+            new("UVN", Amount(summary.Uvn)),
+        ]);
+
+    /// <summary>Rozpis Ceny II; doprava a platba v hotovosti sú podiely z UVN II (0,05 = 5 %).</summary>
+    public static Breakdown PriceII(decimal materialTotal, PriceIISummary priceII, decimal laborCoefficient,
+        decimal transport, decimal cashPayment) => new(
+        new("Cena II", Amount(priceII.Price)),
+        [
+            new("Materiál", Amount(materialTotal)),
+            new("Práca", Amount(priceII.Labor), CoefficientsPanel.Percent(laborCoefficient)),
+            new("UVN II", Amount(priceII.Uvn)),
+            new("Doprava", Amount(priceII.Transport), ShareOfUvnII(transport)),
+            new("Platba v hotovosti", Amount(priceII.CashPayment), ShareOfUvnII(cashPayment)),
+        ]);
+
+    private static string ShareOfUvnII(decimal share) => $"{share * 100:0.####} % z UVN II";
+
+    private static string Amount(decimal value) => value.ToString("N4");
 
     // Písma sa pýtajú pri každom kreslení — zväčšenie rozhrania sa môže zmeniť za behu
     private static Font LabelFont => Theme.ScaledFont("Segoe UI", 9F);
@@ -31,13 +60,13 @@ internal sealed class PriceBreakdownPanel : Control, ICustomPainted
         AccessibleRole = AccessibleRole.StaticText;
     }
 
-    /// <summary>Zobrazí výslednú cenu a položky, z ktorých vznikla (v poradí výpočtu).</summary>
-    public void Display(Line total, params Line[] lines)
+    /// <summary>Zobrazí výslednú cenu a položky, z ktorých vznikla.</summary>
+    public void Display(Breakdown breakdown)
     {
-        _total = total;
-        _lines = lines;
-        AccessibleName = total.Label;
-        AccessibleDescription = string.Join(". ", lines.Append(total).Select(Describe));
+        _total = breakdown.Total;
+        _lines = breakdown.Lines;
+        AccessibleName = _total.Label;
+        AccessibleDescription = string.Join(". ", _lines.Append(_total).Select(Describe));
         Invalidate();
     }
 

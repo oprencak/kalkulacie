@@ -141,7 +141,8 @@ Pôvodné FoxPro ceny „+8 %“ a „+16 %“ boli zámerne zrušené — inú 
 | Kde sa materiál / réžia používa | `Forms/UsageForm` |
 | Zoznam výrobkov (filter typu, hľadanie) | `Forms/ProductsForm` |
 | Kopírovanie výrobku | `Forms/CloneProductForm` |
-| Detail výrobku + zloženie + dve karty s rozpisom ceny (Cena, Cena II — `Forms/PriceBreakdownPanel`) | `Forms/ProductDetailForm` |
+| Detail výrobku + zloženie + dve karty s rozpisom ceny (Cena, Cena II — `Forms/PriceBreakdownPanel`), tlačidlo Tlačiť… | `Forms/ProductDetailForm` |
+| Tlač výrobku — náhľad tlačového listu (strany A4 pod sebou na šírku okna) a tlač | `Forms/ProductPrintForm` |
 | Riadok zloženia — materiál (vľavo hľadanie + zoznam, vpravo hodnoty) | `Forms/MaterialRowForm` |
 | Riadok zloženia — réžia (vľavo hľadanie + zoznam, vpravo počet kusov) | `Forms/OperationRowForm` |
 | Tlačové zostavy — aktuálny cenník alebo uložená zostava, vždy jeden typ výroby (prepínač Ručné / Automat, bez „Všetky“): hľadanie, tlač (veľa stĺpcov = predvolene na šírku), HTML náhľad stránkovaný rovnako ako tlač (`MeasurePage`), export CSV, výber stĺpcov vrátane rozpisu Ceny II | `Forms/PriceListForm` |
@@ -181,6 +182,16 @@ Zväčšenie rozhrania (`UiZoom`, 100–200 %, nastavuje sa v pätke hlavného m
   okno ešte v bodoch pre 100 %, pred zväčšením).
 - Nezväčšuje sa, čo kreslí Windows: `MessageBox`, dialógy tlače a ukladania súboru, značky zaškrtávacích polí.
   Bubliny `ToolTip` treba obaliť `Theme.Zoomed(new ToolTip…)` — pri zväčšení sa kreslia vlastným písmom.
+
+Tlačový list výrobku (`Forms/ProductSheet`, otvára sa z detailu výrobku cez `ProductPrintForm`):
+- Obsah: hlavička (názov, typ výroby, databáza, dátum), celé zloženie, karty Cena a Cena II, koeficienty
+  výpočtu a upozornenia (`PriceWarnings`). Vstupom je `SavedCalculation.Capture` — rovnaký záznam ako
+  v uloženej zostave. Rozpis cien a dlaždice koeficientov sú spoločné s oknami
+  (`PriceBreakdownPanel.Price` / `PriceII`, `CoefficientsPanel.Tiles`).
+- Náhľad aj tlač kreslí ten istý kód (`ProductSheet.Draw`), preto sa delia na strany rovnako. Rozmery sú
+  v stotinách palca a písma v jednotkách plochy (`GraphicsUnit.World`), nie v bodoch — veľkosť textu určuje
+  len transformácia plochy. Text sa kreslí formátom bez okraja GDI+ (`GenericTypographic`).
+- Náhľad ráta s A4 na výšku a tlačiareň nepotrebuje; okraj tlače je 0,7 palca (`PageMargin`).
 
 Konvencie UI:
 - Názvy: v rozhraní sú „Tlačové zostavy“ a „Uložené zostavy“ (predtým „Kalkulácie“ / „Uložené kalkulácie“);

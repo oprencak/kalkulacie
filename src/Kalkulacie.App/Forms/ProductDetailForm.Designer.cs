@@ -19,6 +19,7 @@ partial class ProductDetailForm
         this.lblModeLabel = new Label();
         this.gridRows = new DataGridView();
         this.btnSave = new Button();
+        this.btnPrint = new Button();
         this.btnAddMaterial = new Button();
         this.btnAddOperation = new Button();
         this.btnEditRow = new Button();
@@ -56,6 +57,12 @@ partial class ProductDetailForm
         this.btnSave.Size = new Size(110, 25);
         this.btnSave.Text = "Uložiť názov";
         this.btnSave.Click += new EventHandler(this.btnSave_Click);
+
+        // btnPrint
+        this.btnPrint.Location = new Point(778, 11);
+        this.btnPrint.Size = new Size(90, 25);
+        this.btnPrint.Text = "Tlačiť…";
+        this.btnPrint.Click += new EventHandler(this.btnPrint_Click);
 
         // gridRows
         this.gridRows.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -138,6 +145,7 @@ partial class ProductDetailForm
         this.Controls.Add(this.lblModeLabel);
         this.Controls.Add(this.cmbMode);
         this.Controls.Add(this.btnSave);
+        this.Controls.Add(this.btnPrint);
         this.Controls.Add(this.gridRows);
         this.Controls.Add(this.btnAddMaterial);
         this.Controls.Add(this.btnAddOperation);
@@ -162,6 +170,7 @@ partial class ProductDetailForm
     private Label lblModeLabel;
     private DataGridView gridRows;
     private Button btnSave;
+    private Button btnPrint;
     private Button btnAddMaterial;
     private Button btnAddOperation;
     private Button btnEditRow;

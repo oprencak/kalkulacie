@@ -127,27 +127,13 @@ public partial class ProductDetailForm : AppForm
     private void RefreshSummary()
     {
         var summary = PriceCalculator.Calculate(_product, _settings);
-        var priceII = summary.PriceII!; // Calculate ju vypĺňa vždy; null je len v starších uložených kalkuláciách
         decimal margin = _product.Mode == CalculationMode.Manual ? _settings.MarginManual : _settings.MarginAutomatic;
 
-        pricePanel.Display(
-            new("Cena", Amount(summary.BasePrice), $"UVN {CoefficientsPanel.Percent(margin)}"),
-            new("Materiál", Amount(summary.MaterialTotal)),
-            new("Práca", Amount(summary.OperationTotal)),
-            new("UVN", Amount(summary.Uvn)));
-
-        priceIIPanel.Display(
-            new("Cena II", Amount(priceII.Price)),
-            new("Materiál", Amount(summary.MaterialTotal)),
-            new("Práca", Amount(priceII.Labor), CoefficientsPanel.Percent(_settings.PriceIILaborCoefficient)),
-            new("UVN II", Amount(priceII.Uvn)),
-            new("Doprava", Amount(priceII.Transport), ShareOfUvnII(_settings.PriceIITransport)),
-            new("Platba v hotovosti", Amount(priceII.CashPayment), ShareOfUvnII(_settings.PriceIICashPayment)));
+        pricePanel.Display(PriceBreakdownPanel.Price(summary, margin));
+        // Calculate Cenu II vypĺňa vždy; null je len v starších uložených kalkuláciách
+        priceIIPanel.Display(PriceBreakdownPanel.PriceII(summary.MaterialTotal, summary.PriceII!,
+            _settings.PriceIILaborCoefficient, _settings.PriceIITransport, _settings.PriceIICashPayment));
     }
-
-    private static string ShareOfUvnII(decimal share) => $"{share * 100:0.####} % z UVN II";
-
-    private static string Amount(decimal value) => value.ToString("N4");
 
     // Všetko v tomto okne sa ukladá hneď: riadky zloženia aj názov (tlačidlom Uložiť alebo najneskôr
     // pri zatvorení okna). Typ výrobku sa tu zmeniť nedá.
@@ -173,6 +159,16 @@ public partial class ProductDetailForm : AppForm
     }
 
     private void btnSave_Click(object sender, EventArgs e) => SaveName();
+
+    /// <summary>Otvorí náhľad tlačového listu výrobku. Tlačí sa uložený stav — rozpísaný názov sa najprv uloží.</summary>
+    private void btnPrint_Click(object sender, EventArgs e)
+    {
+        if (!SaveName()) return;
+
+        var calculation = SavedCalculation.Capture(_product, _settings, DateTime.UtcNow);
+        using var dlg = new ProductPrintForm(new ProductSheet(_product.Name, AppDb.DbName, calculation));
+        dlg.ShowDialog(this);
+    }
 
     /// <summary>
     /// Esc v rozpísanom názve najprv vráti pôvodný názov — zatvorenie okna by ho inak uložilo.

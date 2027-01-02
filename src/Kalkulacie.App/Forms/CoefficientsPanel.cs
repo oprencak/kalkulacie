@@ -19,7 +19,7 @@ internal sealed class CoefficientsPanel : Control, ICustomPainted
     private const TextFormatFlags TextFlags = TextFormatFlags.Left | TextFormatFlags.SingleLine |
         TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
 
-    private sealed record Tile(string Label, string Value);
+    internal sealed record Tile(string Label, string Value);
 
     /// <summary>Výška, ktorú karta práve potrebuje: jeden rad dlaždíc, s Cenou II dva.</summary>
     public int PreferredHeight => UiZoom.Px(_priceIITiles.Count > 0 ? 112 : 70);
@@ -48,29 +48,40 @@ internal sealed class CoefficientsPanel : Control, ICustomPainted
         else
         {
             bool manual = calculation.Mode == CalculationMode.Manual;
-            var used = calculation.Settings;
             _subtitle = $"{(manual ? "Ručná" : "Strojová")} výroba · {calculation.CalculatedAtUtc.ToLocalTime():d.M.yyyy HH:mm}";
-            _tiles =
-            [
-                new Tile("Plošný materiál – odpad", Percent(manual ? used.AreaMaterialManual : used.AreaMaterialAutomatic)),
-                new Tile("Kusový materiál – odpad", Percent(used.PieceMaterial)),
-                new Tile("Prirážka k UVN", Percent(manual ? used.MarginManual : used.MarginAutomatic)),
-                new Tile("Zaokrúhľovanie", Rounding(used.RoundingDecimals)),
-            ];
-            _priceIITiles = calculation.Summary.PriceII is not null && used.PriceIILaborCoefficient is { } labor
-                ?
-                [
-                    new Tile("Cena II – koeficient práce", Percent(labor)),
-                    new Tile("Cena II – doprava", Share(used.PriceIITransport)),
-                    new Tile("Cena II – platba v hotovosti", Share(used.PriceIICashPayment)),
-                ]
-                : [];
+            (_tiles, _priceIITiles) = Tiles(calculation);
         }
 
         AccessibleDescription = _tiles.Count == 0
             ? ""
             : _subtitle + ". " + string.Join(". ", _tiles.Concat(_priceIITiles).Select(t => $"{t.Label}: {t.Value}"));
         Invalidate();
+    }
+
+    /// <summary>
+    /// Koeficienty, s ktorými bola kalkulácia vypočítaná — len tie, ktoré platia pre jej typ výroby. Druhý
+    /// zoznam sú hodnoty Ceny II; prázdny pri kalkulácii uloženej skôr, než Cena II pribudla.
+    /// </summary>
+    internal static (List<Tile> Main, List<Tile> PriceII) Tiles(SavedCalculation calculation)
+    {
+        bool manual = calculation.Mode == CalculationMode.Manual;
+        var used = calculation.Settings;
+        List<Tile> main =
+        [
+            new("Plošný materiál – odpad", Percent(manual ? used.AreaMaterialManual : used.AreaMaterialAutomatic)),
+            new("Kusový materiál – odpad", Percent(used.PieceMaterial)),
+            new("Prirážka k UVN", Percent(manual ? used.MarginManual : used.MarginAutomatic)),
+            new("Zaokrúhľovanie", Rounding(used.RoundingDecimals)),
+        ];
+        List<Tile> priceII = calculation.Summary.PriceII is not null && used.PriceIILaborCoefficient is { } labor
+            ?
+            [
+                new("Cena II – koeficient práce", Percent(labor)),
+                new("Cena II – doprava", Share(used.PriceIITransport)),
+                new("Cena II – platba v hotovosti", Share(used.PriceIICashPayment)),
+            ]
+            : [];
+        return (main, priceII);
     }
 
     /// <summary>Koeficient ako prirážka v percentách (1,15 → „+15 %“), rovnako ako v okne Koeficienty.</summary>

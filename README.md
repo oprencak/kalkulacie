@@ -102,6 +102,10 @@ Pod zložením sú dve karty s rozpisom výpočtu: vľavo **Cena** (materiál, p
 vpravo **Cena II** (materiál, práca vynásobená koeficientom, UVN II, doprava a platba v hotovosti
 ako percentá z UVN II).
 
+Tlačidlom **Tlačiť…** vytlačíte list výrobku so všetkým, čo o ňom program vie: názov a typ výroby, celé
+zloženie, rozpis oboch cien, koeficienty, s ktorými sa počítalo, a prípadné upozornenia (napr. materiál
+s nulovou cenou). Najprv sa ukáže náhľad strany; dlhé zloženie pokračuje na ďalšej strane.
+
 ![Detail výrobku so zložením a dvoma cenami](docs/detail-vyrobku.png)
 
 ### 3. Tlačové zostavy
