@@ -52,8 +52,9 @@ Pred písaním si prečítaj ten, ktorý je novému oknu najbližší.
 - Hľadanie vždy cez `TextSearch.Matches(text, term)` (bez ohľadu na veľkosť písmen a diakritiku), filtruje
   sa pri každej zmene textu.
 - Triedenie názvov: `StringComparer.CurrentCultureIgnoreCase`.
-- Materiál ani réžiu použitú v zložení nemožno zmazať: pred mazaním spočítaj použitia a ukáž hlášku
-  (vzor `MaterialsForm.btnDelete_Click`); cudzí kľúč je `Restrict`.
+- Materiál alebo réžiu použitú v zložení možno zmazať len po potvrdení, ktoré vypíše, kde sa používa
+  (`DeleteItemForm.Confirm`, vzor `MaterialsForm.btnDelete_Click`); cudzí kľúč je `Restrict`, takže riadky
+  zloženia sa mažú pred položkou.
 - Mazanie potvrdzuj cez `MessageBox` s `YesNo`; chyby a upozornenia `MessageBoxIcon.Warning`.
 - Čísla v tabuľke zarovnaj vpravo; množstvá `0.####`, ceny `N4`.
 

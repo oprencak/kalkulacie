@@ -70,13 +70,16 @@ Odporúčané poradie pri prázdnej databáze:
 V hlavnom menu otvorte **Materiály** a zadajte suroviny s jednotkou a cenou za jednotku. Potom v
 **Réžia / Práca** zadajte operácie so sadzbami.
 
-Materiál alebo réžiu, ktorá je použitá v niektorom výrobku, nemožno zmazať. Kde všade sa používa, ukáže
-okno „Kde sa používa“.
+Ak mažete materiál alebo réžiu, ktorá je použitá v niektorom výrobku, program najprv ukáže zoznam databáz
+a výrobkov, v ktorých sa používa. Po potvrdení ju vymaže a odstráni aj zo zloženia týchto výrobkov — ich ceny
+sa potom počítajú bez nej. Uložené zostavy sa nemenia. Kde sa položka používa v otvorenej databáze, ukáže
+kedykoľvek okno „Kde sa používa“.
 
 **Materiály a réžie sú spoločné pre všetky databázy.** Zmena ceny, premenovanie, pridanie aj zmazanie sa po
 uložení zapíše do všetkých databáz v priečinku `data\` — a s novou cenou sa hneď počítajú výrobky v každej
-z nich. Do ktorých databáz sa zmena zapíše, vidíte hore v okne vedľa hľadania. Názvy sa nesmú opakovať
-a položku použitú vo výrobku ktorejkoľvek databázy nemožno zmazať.
+z nich. Do ktorých databáz sa zmena zapíše, vidíte hore v okne vedľa hľadania. Názvy sa nesmú opakovať.
+Zmazaná položka sa odstráni aj zo zloženia výrobkov vo všetkých databázach; ktorých sa to týka, vidíte pred
+potvrdením.
 
 Ak sa materiály alebo réžie medzi databázami líšia (pri prvom spustení tejto verzie, alebo keď do priečinka
 pribudne staršia databáza), po otvorení databázy sa ukáže okno **Zosúladenie materiálov a réžií**. Je v ňom

@@ -48,15 +48,19 @@ súbor by znamenal zlúčenie databáz a koniec záloh, obnovy a mazania po jedn
 - **Pri uložení** (`MaterialsForm`, `OperationsForm`): zmeny sa zozbierajú pred `SaveChanges`
   (`CatalogSync.CollectChanges` — potom už kontext nepozná pôvodné názvy) a zopakujú sa v ostatných
   databázach: zmena, premenovanie, pridanie aj zmazanie. Hláška je len pri zlyhaní.
-- **Mazanie**: položku použitú v zložení ktorejkoľvek databázy nemožno zmazať (`SharedCatalog.UsedElsewhere`).
+- **Mazanie**: položka sa zmaže vo všetkých databázach. Ak je použitá v zložení, `DeleteItemForm` najprv
+  vypíše, v ktorých databázach a výrobkoch (`SharedCatalog.FindUsage`); po potvrdení sa zmaže aj s riadkami
+  zloženia, ktoré ju používajú — v otvorenej databáze vo formulári, v ostatných v `CatalogSync.Apply`
+  (tam `ExecuteDelete` v transakcii: načítanie riadkov by čítalo `Position`, ktorý nezmigrovaná databáza nemá).
 - **Pri otvorení databázy** (štart aj „Zmeniť databázu“) sa číselníky porovnajú s ostatnými; pri rozdieloch
   sa ukáže `CatalogAlignForm`. Používateľ vyberie databázu, ktorej údaje platia (predvolená je naposledy
   zmenená — `AppDb.ChangedAt`); ostatné sa prepíšu, chýbajúce položky sa doplnia všade, nič sa nemaže.
   Pred zosúladením sa každá databáza zálohuje, bez zálohy sa nezapíše nič.
 - **Nová databáza** dostane číselníky hneď pri vytvorení (`AppDb.Create`). Databáza obnovená zo zálohy má
   čas zálohy, aby sa pri zosúladení neponúkla ako najnovšia.
-- Ostatné databázy sa pri zápise **nemigrujú**: číta a zapisuje sa len do `Materials`, `Operations`
-  a `CompositionRows` (použitie), ktorých stĺpce použité v `CatalogSync` sú od prvej migrácie rovnaké.
+- Ostatné databázy sa pri zápise **nemigrujú**: číta a zapisuje sa len do `Materials`, `Operations`,
+  `CompositionRows` (použitie, mazanie riadkov) a číta sa `Products` (názov a typ pri použití); stĺpce
+  použité v `CatalogSync` sú od prvej migrácie rovnaké.
   Zmena týchto tabuliek = prehodnotiť `CatalogSync`.
 - Pred prvým zápisom do inej databázy v danom behu programu sa spraví jej záloha (`AppDb.TryBackup`).
 - Testovacia `Test.db` (Debug) je vždy samostatná — nezdieľa nič a ostatné databázy ju ignorujú.
@@ -139,6 +143,7 @@ Pôvodné FoxPro ceny „+8 %“ a „+16 %“ boli zámerne zrušené — inú 
 | Zoznam materiálov (CRUD, hľadanie; zmeny sa zapisujú do všetkých databáz) | `Forms/MaterialsForm` |
 | Zoznam réžií (CRUD, hľadanie; zmeny sa zapisujú do všetkých databáz) | `Forms/OperationsForm` |
 | Kde sa materiál / réžia používa | `Forms/UsageForm` |
+| Potvrdenie vymazania použitého materiálu / réžie — zoznam databáz a výrobkov, z ktorých zloženia sa odstráni | `Forms/DeleteItemForm` |
 | Zoznam výrobkov (filter typu, hľadanie) | `Forms/ProductsForm` |
 | Kopírovanie výrobku | `Forms/CloneProductForm` |
 | Detail výrobku + zloženie + dve karty s rozpisom ceny (Cena, Cena II — `Forms/PriceBreakdownPanel`), tlačidlo Tlačiť… | `Forms/ProductDetailForm` |
@@ -205,8 +210,9 @@ Konvencie UI:
   typu neaktívny, zmena by potichu prepočítala náklady aj cenu.
 - Materiály a réžie sa ukladajú tlačidlom Uložiť; zatvorenie okna s neuloženými zmenami sa najprv opýta.
 - Hľadanie ide cez `TextSearch.Matches` — bez ohľadu na veľkosť písmen a diakritiku.
-- Materiál/réžiu použitú v zložení nemožno zmazať (FK `Restrict` + kontrola vo formulári) — ani keď je
-  použitá len v inej databáze (pozri „Spoločné materiály a réžie“).
+- Materiál/réžiu použitú v zložení možno zmazať až po potvrdení v `DeleteItemForm`, ktorý ukáže, kde všade
+  sa používa (aj v iných databázach); zmaže sa spolu s riadkami zloženia. FK ostáva `Restrict` — riadky
+  treba zmazať pred položkou (pozri „Spoločné materiály a réžie“).
 
 ## Predchodcovia
 

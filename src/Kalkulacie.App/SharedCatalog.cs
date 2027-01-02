@@ -1,7 +1,17 @@
 using Kalkulacie.App.Forms;
+using Kalkulacie.Core;
 using Kalkulacie.Core.Sync;
 
 namespace Kalkulacie.App;
+
+/// <summary>
+/// Kde všade sa materiál alebo réžia používa: výrobky otvorenej databázy (prvá v zozname) a ostatných databáz.
+/// <see cref="Unreadable"/> sú databázy, ktoré sa nepodarilo prečítať — použitie v nich nie je známe.
+/// </summary>
+internal sealed record ItemUsage(IReadOnlyList<CatalogUsage> Databases, IReadOnlyList<SyncFailure> Unreadable)
+{
+    public static readonly ItemUsage None = new([], []);
+}
 
 /// <summary>
 /// Materiály a réžie sú spoločné pre všetky databázy v priečinku <c>data</c>: zmena v otvorenej databáze
@@ -54,16 +64,20 @@ internal static class SharedCatalog
             Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
-    /// <summary>Hláška, prečo sa položka nedá zmazať, ak sa používa v inej databáze; inak null.</summary>
-    public static string? UsedElsewhere(CatalogKind kind, string name)
+    /// <summary>
+    /// Výrobky, v ktorých zložení je položka použitá — v otvorenej databáze aj v ostatných. V otvorenej sa
+    /// hľadá podľa Id, v ostatných podľa <paramref name="savedName"/>: názvu, pod akým je položka uložená
+    /// (nie pod rozpísanou zmenou).
+    /// </summary>
+    public static ItemUsage FindUsage(KalkulacieDbContext db, CatalogKind kind, int id, string savedName)
     {
-        var usage = CatalogSync.FindUsage(Others(), kind, name);
-        if (usage.Count == 0) return null;
+        var databases = new List<CatalogUsage>();
+        var here = CatalogSync.UsedIn(db, kind, [id]);
+        if (here.Count > 0) databases.Add(new CatalogUsage(AppDb.DbPath!, here));
 
-        return (kind == CatalogKind.Material ? "Materiál" : "Réžia") + $" '{name}' sa používa v inej databáze " +
-               "a nedá sa vymazať:\n\n" +
-               string.Join("\n", usage.Select(u => $"• {NameOf(u.DbPath)} (počet výrobkov: {u.Products})")) +
-               "\n\nMateriály a réžie sú spoločné pre všetky databázy.";
+        var (elsewhere, unreadable) = CatalogSync.FindUsage(Others(), kind, savedName);
+        databases.AddRange(elsewhere);
+        return new ItemUsage(databases, unreadable);
     }
 
     /// <summary>Rozdiely medzi otvorenou databázou a ostatnými; null, ak sú číselníky rovnaké.</summary>

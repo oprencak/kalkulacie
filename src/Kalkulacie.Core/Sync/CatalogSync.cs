@@ -1,4 +1,5 @@
 using Kalkulacie.Core.Entities;
+using Kalkulacie.Core.Enums;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -49,6 +50,12 @@ public sealed record CatalogComparison(
 {
     public bool InSync => Differences.Count == 0;
 }
+
+/// <summary>Výrobok, v ktorého zložení je položka použitá; <see cref="Rows"/> = počet riadkov zloženia s ňou.</summary>
+public sealed record ProductUsage(string Product, CalculationMode Mode, int Rows);
+
+/// <summary>Výrobky jednej databázy, ktoré položku používajú.</summary>
+public sealed record CatalogUsage(string DbPath, IReadOnlyList<ProductUsage> Products);
 
 public sealed record AlignedDatabase(string DbPath, int Added, int Updated);
 
@@ -107,7 +114,9 @@ public static class CatalogSync
 
     /// <summary>
     /// Zopakuje zmeny v zadaných databázach. Každá databáza sa zapíše naraz (alebo vôbec);
-    /// zlyhanie jednej nezastaví ostatné. Vráti databázy, v ktorých sa zmena nepodarila celá.
+    /// zlyhanie jednej nezastaví ostatné. Vráti databázy, v ktorých sa zmena nepodarila.
+    /// Zmazaná položka sa odstráni aj zo zložení výrobkov, ktoré ju používajú — používateľ ich pred
+    /// mazaním videl a potvrdil (<see cref="FindUsage"/>).
     /// </summary>
     public static List<SyncFailure> Apply(IEnumerable<string> dbPaths, IReadOnlyList<CatalogChange> changes)
     {
@@ -120,16 +129,17 @@ public static class CatalogSync
             {
                 using var db = Open(path);
                 var catalog = new DbCatalog(db);
+                // Riadky zloženia sa mažú hneď, nie až v SaveChanges — transakcia drží zápis databázy pokope
+                using var transaction = db.Database.BeginTransaction();
 
                 // Najprv mazanie, potom zmeny a nakoniec nové položky — aby sa uvoľnený názov dal hneď použiť.
-                var inUse = changes.Where(c => c.Item is null && !catalog.Delete(c.Kind, c.OriginalName!))
-                    .Select(c => c.OriginalName!).ToList();
+                foreach (var change in changes.Where(c => c.Item is null))
+                    catalog.Delete(change.Kind, change.OriginalName!);
                 foreach (var change in changes.Where(c => c.Item is not null).OrderBy(c => c.OriginalName is null))
                     catalog.Upsert(change.Item!, change.OriginalName);
 
                 db.SaveChanges();
-                if (inUse.Count > 0)
-                    failures.Add(new SyncFailure(path, $"používa sa tam, nezmazané: {string.Join(", ", inUse)}"));
+                transaction.Commit();
             }
             catch (Exception ex)
             {
@@ -140,25 +150,49 @@ public static class CatalogSync
         return failures;
     }
 
-    /// <summary>Databázy, v ktorých je položka s daným názvom použitá v zložení, s počtom výrobkov.</summary>
-    public static List<(string DbPath, int Products)> FindUsage(IEnumerable<string> dbPaths, CatalogKind kind, string name)
+    /// <summary>
+    /// Databázy, v ktorých je položka s daným názvom použitá v zložení, s výrobkami, ktoré ju používajú.
+    /// Databázy, ktoré sa nepodarilo prečítať, vráti zvlášť — použitie v nich nie je známe.
+    /// </summary>
+    public static (List<CatalogUsage> Usage, List<SyncFailure> Unreadable) FindUsage(
+        IEnumerable<string> dbPaths, CatalogKind kind, string name)
     {
-        var usage = new List<(string, int)>();
+        var usage = new List<CatalogUsage>();
+        var unreadable = new List<SyncFailure>();
         foreach (var path in dbPaths)
         {
             try
             {
                 using var db = Open(path);
-                int products = new DbCatalog(db).UsedInProducts(kind, name);
-                if (products > 0) usage.Add((path, products));
+                var products = new DbCatalog(db).UsedIn(kind, name);
+                if (products.Count > 0) usage.Add(new CatalogUsage(path, products));
             }
-            catch
+            catch (Exception ex)
             {
-                // Nečitateľná databáza mazaniu nebráni — zápis do nej aj tak zlyhá a ohlási sa.
+                unreadable.Add(new SyncFailure(path, Describe(ex)));
             }
         }
-        return usage;
+        return (usage, unreadable);
     }
+
+    /// <summary>Výrobky, v ktorých zložení sú položky so zadanými Id, zoradené podľa názvu.</summary>
+    public static List<ProductUsage> UsedIn(KalkulacieDbContext db, CatalogKind kind, List<int> ids) =>
+        RowsWith(db, kind, ids)
+            .Select(r => new { r.ProductId, r.Product.Name, r.Product.Mode })
+            .AsEnumerable()
+            .GroupBy(r => r.ProductId)
+            .Select(g => new ProductUsage(g.First().Name, g.First().Mode, g.Count()))
+            .OrderBy(u => u.Product, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    /// <summary>
+    /// Riadky zloženia s položkami so zadanými Id. Dotazy nad nimi smú použiť len stĺpce z prvej migrácie
+    /// (nie napr. <see cref="CompositionRow.Position"/>) — cudzia databáza nemusí byť zmigrovaná.
+    /// </summary>
+    private static IQueryable<CompositionRow> RowsWith(KalkulacieDbContext db, CatalogKind kind, List<int> ids) =>
+        kind == CatalogKind.Material
+            ? db.CompositionRows.Where(r => r.MaterialId != null && ids.Contains(r.MaterialId.Value))
+            : db.CompositionRows.Where(r => r.OperationId != null && ids.Contains(r.OperationId.Value));
 
     /// <summary>Porovná číselníky zadaných databáz. Nečitateľné databázy vynechá a vráti ich zvlášť.</summary>
     public static CatalogComparison Compare(IEnumerable<string> dbPaths)
@@ -314,34 +348,25 @@ public static class CatalogSync
                 Write(entity, item);
         }
 
-        /// <summary>Zmaže položku, ak sa nepoužíva v žiadnom výrobku. Vráti false, ak sa používa.</summary>
-        public bool Delete(CatalogKind kind, string name)
+        /// <summary>
+        /// Zmaže položku aj riadky zloženia, ktoré ju používajú. Riadky sa mažú hneď (bez načítania —
+        /// načítanie by čítalo aj stĺpce, ktoré nezmigrovaná databáza nemá), preto volať v transakcii.
+        /// </summary>
+        public void Delete(CatalogKind kind, string name)
         {
-            if (!_byKey.TryGetValue((kind, Key(name)), out var entities)) return true;
-            if (UsedInProducts(kind, name) > 0) return false;
+            if (!_byKey.Remove((kind, Key(name)), out var entities)) return;
 
+            RowsWith(_db, kind, Ids(entities)).ExecuteDelete();
             _db.RemoveRange(entities);
-            _byKey.Remove((kind, Key(name)));
-            return true;
         }
 
-        public int UsedInProducts(CatalogKind kind, string name)
-        {
-            if (!_byKey.TryGetValue((kind, Key(name)), out var entities)) return 0;
+        public List<ProductUsage> UsedIn(CatalogKind kind, string name) =>
+            _byKey.TryGetValue((kind, Key(name)), out var entities)
+                ? CatalogSync.UsedIn(_db, kind, Ids(entities))
+                : [];
 
-            var rows = _db.CompositionRows.AsNoTracking();
-            if (kind == CatalogKind.Material)
-            {
-                var ids = entities.Cast<Material>().Select(m => m.Id).ToList();
-                rows = rows.Where(r => r.MaterialId != null && ids.Contains(r.MaterialId.Value));
-            }
-            else
-            {
-                var ids = entities.Cast<Operation>().Select(o => o.Id).ToList();
-                rows = rows.Where(r => r.OperationId != null && ids.Contains(r.OperationId.Value));
-            }
-            return rows.Select(r => r.ProductId).Distinct().Count();
-        }
+        private static List<int> Ids(List<object> entities) =>
+            entities.Select(e => e is Material material ? material.Id : ((Operation)e).Id).ToList();
 
         private static void Write(object entity, CatalogItem item)
         {

@@ -74,35 +74,15 @@ public partial class MaterialsForm : AppForm
     {
         if (_bindingSource.Current is not Material mat) return;
 
+        // Nový, ešte neuložený materiál nie je nikde použitý
+        var usage = mat.Id == 0
+            ? ItemUsage.None
+            : SharedCatalog.FindUsage(_db, CatalogKind.Material, mat.Id, _db.Entry(mat).Property(x => x.Name).OriginalValue);
+        if (!DeleteItemForm.Confirm(this, CatalogKind.Material, mat.Name, usage)) return;
+
+        // Riadky zloženia ako prvé — cudzí kľúč je Restrict. V ostatných databázach ich zmaže CatalogSync.Apply.
         if (mat.Id != 0)
-        {
-            int usedIn = _db.CompositionRows
-                .Where(r => r.MaterialId == mat.Id)
-                .Select(r => r.ProductId)
-                .Distinct()
-                .Count();
-            if (usedIn > 0)
-            {
-                MessageBox.Show(
-                    $"Materiál '{mat.Name}' sa používa vo výrobkoch (počet: {usedIn}) a nedá sa vymazať.\n\n" +
-                    "Zoznam výrobkov zobrazí tlačidlo „Kde sa používa“.",
-                    "Materiál sa používa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            // V ostatných databázach je položka pod názvom, pod akým je uložená — nie pod rozpísanou zmenou
-            var savedName = _db.Entry(mat).Property(x => x.Name).OriginalValue;
-            if (SharedCatalog.UsedElsewhere(CatalogKind.Material, savedName) is { } usedElsewhere)
-            {
-                MessageBox.Show(usedElsewhere, "Materiál sa používa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-        }
-
-        if (MessageBox.Show($"Vymazať materiál '{mat.Name}'?", "Potvrdiť vymazanie",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-            return;
-
+            _db.CompositionRows.RemoveRange(_db.CompositionRows.Where(r => r.MaterialId == mat.Id));
         _db.Materials.Remove(mat);
         _bindingSource.RemoveCurrent();
         Save();

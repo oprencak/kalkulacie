@@ -73,35 +73,15 @@ public partial class OperationsForm : AppForm
     {
         if (_bindingSource.Current is not Operation op) return;
 
+        // Nová, ešte neuložená réžia nie je nikde použitá
+        var usage = op.Id == 0
+            ? ItemUsage.None
+            : SharedCatalog.FindUsage(_db, CatalogKind.Operation, op.Id, _db.Entry(op).Property(x => x.Name).OriginalValue);
+        if (!DeleteItemForm.Confirm(this, CatalogKind.Operation, op.Name, usage)) return;
+
+        // Riadky zloženia ako prvé — cudzí kľúč je Restrict. V ostatných databázach ich zmaže CatalogSync.Apply.
         if (op.Id != 0)
-        {
-            int usedIn = _db.CompositionRows
-                .Where(r => r.OperationId == op.Id)
-                .Select(r => r.ProductId)
-                .Distinct()
-                .Count();
-            if (usedIn > 0)
-            {
-                MessageBox.Show(
-                    $"Réžia '{op.Name}' sa používa vo výrobkoch (počet: {usedIn}) a nedá sa vymazať.\n\n" +
-                    "Zoznam výrobkov zobrazí tlačidlo „Kde sa používa“.",
-                    "Réžia sa používa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            // V ostatných databázach je položka pod názvom, pod akým je uložená — nie pod rozpísanou zmenou
-            var savedName = _db.Entry(op).Property(x => x.Name).OriginalValue;
-            if (SharedCatalog.UsedElsewhere(CatalogKind.Operation, savedName) is { } usedElsewhere)
-            {
-                MessageBox.Show(usedElsewhere, "Réžia sa používa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-        }
-
-        if (MessageBox.Show($"Vymazať réžiu '{op.Name}'?", "Potvrdiť vymazanie",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-            return;
-
+            _db.CompositionRows.RemoveRange(_db.CompositionRows.Where(r => r.OperationId == op.Id));
         _db.Operations.Remove(op);
         _bindingSource.RemoveCurrent();
         Save();
