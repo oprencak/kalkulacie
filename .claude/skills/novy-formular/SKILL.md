@@ -57,6 +57,9 @@ Pred písaním si prečítaj ten, ktorý je novému oknu najbližší.
   zloženia sa mažú pred položkou.
 - Mazanie potvrdzuj cez `MessageBox` s `YesNo`; chyby a upozornenia `MessageBoxIcon.Warning`.
 - Čísla v tabuľke zarovnaj vpravo; množstvá `0.####`, ceny `N4`.
+- Tabuľku, do ktorej sa píše priamo, napoj cez `GridInput.Attach(grid)` (čísla s čiarkou aj bodkou, hláška pri
+  neplatnej hodnote, Ctrl+C kopíruje jednu bunku) a pred uložením či zatvorením okna over `grid.EndEdit()` —
+  `false` znamená rozpísanú neplatnú hodnotu (vzor `MaterialsForm.Save` a `OnFormClosing`).
 
 ## Zapojenie
 

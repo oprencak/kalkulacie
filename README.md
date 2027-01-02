@@ -70,6 +70,9 @@ Odporúčané poradie pri prázdnej databáze:
 V hlavnom menu otvorte **Materiály** a zadajte suroviny s jednotkou a cenou za jednotku. Potom v
 **Réžia / Práca** zadajte operácie so sadzbami.
 
+Cenu a sadzbu možno napísať s čiarkou aj s bodkou (`12,5` aj `12.5`). **Ctrl + C** skopíruje len bunku, na
+ktorej stojíte — napríklad samotnú cenu; pri viacerých označených riadkoch celé riadky.
+
 Ak mažete materiál alebo réžiu, ktorá je použitá v niektorom výrobku, program najprv ukáže zoznam databáz
 a výrobkov, v ktorých sa používa. Po potvrdení ju vymaže a odstráni aj zo zloženia týchto výrobkov — ich ceny
 sa potom počítajú bez nej. Uložené zostavy sa nemenia. Kde sa položka používa v otvorenej databáze, ukáže

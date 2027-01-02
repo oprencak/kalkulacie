@@ -15,6 +15,7 @@ public partial class OperationsForm : AppForm
     {
         InitializeComponent();
         Theme.Primary(btnSave);
+        GridInput.Attach(grid);
         _db = AppDb.CreateContext();
         Load += OnLoad;
     }
@@ -106,10 +107,13 @@ public partial class OperationsForm : AppForm
 
     private void btnSave_Click(object sender, EventArgs e) => Save();
 
-    /// <summary>Uloží zmeny. Vráti false, ak niektorá položka nemá názov.</summary>
+    /// <summary>
+    /// Uloží zmeny. Vráti false, ak sa uložiť nedalo: rozpísaná bunka má neplatnú hodnotu (hlášku ukáže
+    /// <see cref="GridInput"/>), niektorá položka nemá názov alebo sa názov opakuje.
+    /// </summary>
     private bool Save()
     {
-        grid.EndEdit();
+        if (!grid.EndEdit()) return false;
         var invalid = _db.Operations.Local.Where(o => string.IsNullOrWhiteSpace(o.Name)).ToList();
         if (invalid.Count > 0)
         {
@@ -142,8 +146,12 @@ public partial class OperationsForm : AppForm
     {
         if (e.CloseReason == CloseReason.UserClosing)
         {
-            grid.EndEdit();
-            if (_db.ChangeTracker.HasChanges())
+            // Rozpísaná neplatná hodnota: okno ostane otvorené, hlášku ukáže GridInput
+            if (!grid.EndEdit())
+            {
+                e.Cancel = true;
+            }
+            else if (_db.ChangeTracker.HasChanges())
             {
                 var answer = MessageBox.Show(this, "Uložiť zmeny v réžiách?", Text,
                     MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);

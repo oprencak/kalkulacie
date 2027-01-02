@@ -15,6 +15,7 @@ public partial class MaterialsForm : AppForm
     {
         InitializeComponent();
         Theme.Primary(btnSave);
+        GridInput.Attach(grid);
         _db = AppDb.CreateContext();
         Load += OnLoad;
     }
@@ -107,10 +108,13 @@ public partial class MaterialsForm : AppForm
 
     private void btnSave_Click(object sender, EventArgs e) => Save();
 
-    /// <summary>Uloží zmeny. Vráti false, ak niektorá položka nemá názov.</summary>
+    /// <summary>
+    /// Uloží zmeny. Vráti false, ak sa uložiť nedalo: rozpísaná bunka má neplatnú hodnotu (hlášku ukáže
+    /// <see cref="GridInput"/>), niektorá položka nemá názov alebo sa názov opakuje.
+    /// </summary>
     private bool Save()
     {
-        grid.EndEdit();
+        if (!grid.EndEdit()) return false;
         var invalid = _db.Materials.Local.Where(m => string.IsNullOrWhiteSpace(m.Name)).ToList();
         if (invalid.Count > 0)
         {
@@ -143,8 +147,12 @@ public partial class MaterialsForm : AppForm
     {
         if (e.CloseReason == CloseReason.UserClosing)
         {
-            grid.EndEdit();
-            if (_db.ChangeTracker.HasChanges())
+            // Rozpísaná neplatná hodnota: okno ostane otvorené, hlášku ukáže GridInput
+            if (!grid.EndEdit())
+            {
+                e.Cancel = true;
+            }
+            else if (_db.ChangeTracker.HasChanges())
             {
                 var answer = MessageBox.Show(this, "Uložiť zmeny v materiáloch?", Text,
                     MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);

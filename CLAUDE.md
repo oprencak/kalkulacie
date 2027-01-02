@@ -209,6 +209,11 @@ Konvencie UI:
 - Typ výrobku sa určuje len pri vytvorení (filter v `ProductsForm`, pri „Všetky“ otázka) — v detaile je zoznam
   typu neaktívny, zmena by potichu prepočítala náklady aj cenu.
 - Materiály a réžie sa ukladajú tlačidlom Uložiť; zatvorenie okna s neuloženými zmenami sa najprv opýta.
+- Tabuľka, do ktorej sa píše priamo (materiály, réžie), sa napojí cez `GridInput.Attach(grid)` (`Forms/GridInput`):
+  v čísle je čiarka aj bodka vždy oddeľovač desatinných miest (`GridInput.TryParseDecimal`), neplatné alebo
+  prázdne číslo ohlási hláška a bunka ostane rozpísaná (Esc vráti pôvodnú hodnotu), Ctrl+C kopíruje len
+  aktuálnu bunku (pri viacerých označených riadkoch celé riadky). `grid.EndEdit()` vtedy vráti `false` —
+  ukladanie ani zatvorenie okna po ňom nepokračuje.
 - Hľadanie ide cez `TextSearch.Matches` — bez ohľadu na veľkosť písmen a diakritiku.
 - Materiál/réžiu použitú v zložení možno zmazať až po potvrdení v `DeleteItemForm`, ktorý ukáže, kde všade
   sa používa (aj v iných databázach); zmaže sa spolu s riadkami zloženia. FK ostáva `Restrict` — riadky
